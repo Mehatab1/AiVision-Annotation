@@ -1,0 +1,5 @@
+streamlit>=1.53
+Pillow>=10.0
+SQLAlchemy>=2.0
+ultralytics>=8.4.218
+streamlit-drawable-canvas>=0.9.3

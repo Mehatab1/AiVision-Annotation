@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Local application data
+data/uploads/
+data/thumbnails/
+data/exports/
+
+# Local databases
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# AI model weights
+models/*.pt
+models/*.pth
+models/*.onnx
+
+# Logs
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Operating system
+.DS_Store
+Thumbs.db
+untitled.txt
+untitled.txt

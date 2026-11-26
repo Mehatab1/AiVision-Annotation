@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    body {
+        margin: 0;
+        padding: 8px;
+        font-family: Arial, sans-serif;
+        background: transparent;
+    }
+
+    #toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+    }
+
+    #instructions {
+        font-size: 13px;
+        color: #777;
+        margin-right: auto;
+    }
+
+    button {
+        border: 1px solid #888;
+        border-radius: 5px;
+        padding: 6px 10px;
+        background: #f5f5f5;
+        color: #222;
+        cursor: pointer;
+    }
+
+    button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    #canvas-container {
+        width: 100%;
+        overflow: auto;
+    }
+
+    canvas {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        border: 1px solid #888;
+        cursor: crosshair;
+        touch-action: none;
+        outline: none;
+    }
+
+    #status {
+        font-size: 12px;
+        color: #777;
+        margin-top: 6px;
+    }
+</style>
+</head>
+
+<body>
+<div id="toolbar">
+    <div id="instructions">
+        Draw on empty space. Drag a box to move it. Drag a corner handle to resize.
+    </div>
+    <button id="delete-selected" type="button" disabled>Delete selected box</button>
+</div>
+
+<div id="canvas-container">
+    <canvas id="annotation-canvas" tabindex="0"></canvas>
+</div>
+<div id="status">No box selected.</div>
+
+<script>
+const canvas = document.getElementById("annotation-canvas");
+const ctx = canvas.getContext("2d");
+const deleteButton = document.getElementById("delete-selected");
+const statusElement = document.getElementById("status");
+
+const image = new Image();
+
+let imageLoaded = false;
+let imageData = null;
+let boxes = [];
+
+let interaction = null;
+let selectedIndex = -1;
+let currentBox = null;
+
+const MIN_BOX_SIZE = 3;
+
+function sendValue() {
+    window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:setComponentValue",
+        value: boxes
+    }, "*");
+}
+
+function setFrameHeight() {
+    window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: "streamlit:setFrameHeight",
+        height: document.body.scrollHeight + 20
+    }, "*");
+}
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
+function boxWidth(box) {
+    return box.x_max - box.x_min;
+}
+
+function boxHeight(box) {
+    return box.y_max - box.y_min;
+}
+
+function handleRadius() {
+    return Math.max(6, Math.min(12, canvas.width / 180));
+}
+
+function getHandles(box) {
+    return [
+        { name: "nw", x: box.x_min, y: box.y_min },
+        { name: "ne", x: box.x_max, y: box.y_min },
+        { name: "sw", x: box.x_min, y: box.y_max },
+        { name: "se", x: box.x_max, y: box.y_max }
+    ];
+}
+
+function drawBox(box, index) {
+    const selected = index === selectedIndex;
+    const color = selected ? "#00cc66" : "#ff3030";
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(2, canvas.width / 400);
+    ctx.strokeRect(
+        box.x_min,
+        box.y_min,
+        boxWidth(box),
+        boxHeight(box)
+    );
+
+    if (box.class_name) {
+        const label = String(box.class_name);
+        const fontSize = Math.max(12, canvas.width / 90);
+
+        ctx.font = `${fontSize}px Arial`;
+        const labelWidth = ctx.measureText(label).width + 10;
+        const labelHeight = fontSize + 6;
+        const labelY = Math.max(0, box.y_min - labelHeight);
+
+        ctx.fillStyle = color;
+        ctx.fillRect(box.x_min, labelY, labelWidth, labelHeight);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(label, box.x_min + 5, labelY + fontSize);
+    }
+
+    if (selected) {
+        const radius = handleRadius();
+
+        getHandles(box).forEach(handle => {
+            ctx.fillStyle = "#ffffff";
+            ctx.strokeStyle = "#00a653";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.rect(
+                handle.x - radius,
+                handle.y - radius,
+                radius * 2,
+                radius * 2
+            );
+            ctx.fill();
+            ctx.stroke();
+        });
+    }
+}
+
+function redraw() {
+    if (!imageLoaded) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0);
+
+    boxes.forEach((box, index) => drawBox(box, index));
+
+    if (currentBox) {
+        ctx.strokeStyle = "#00a6ff";
+        ctx.lineWidth = Math.max(2, canvas.width / 400);
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(
+            currentBox.x_min,
+            currentBox.y_min,
+            boxWidth(currentBox),
+            boxHeight(currentBox)
+        );
+        ctx.setLineDash([]);
+    }
+
+    deleteButton.disabled = selectedIndex < 0;
+    statusElement.textContent = selectedIndex < 0
+        ? "No box selected. Draw a new box or select an existing one."
+        : `Selected box ${selectedIndex + 1} of ${boxes.length}.`;
+}
+
+function getCoordinates(event) {
+    const rect = canvas.getBoundingClientRect();
+
+    const rawX =
+        (event.clientX - rect.left) * canvas.width / rect.width;
+
+    const rawY =
+        (event.clientY - rect.top) * canvas.height / rect.height;
+
+    return {
+        x: clamp(rawX, 0, canvas.width),
+        y: clamp(rawY, 0, canvas.height)
+    };
+}
+
+function findHandle(point, box) {
+    const radius = handleRadius() * 1.6;
+
+    for (const handle of getHandles(box)) {
+        if (
+            Math.abs(point.x - handle.x) <= radius &&
+            Math.abs(point.y - handle.y) <= radius
+        ) {
+            return handle.name;
+        }
+    }
+
+    return null;
+}
+
+function findBox(point) {
+    // Reverse order selects the top-most box first.
+    for (let index = boxes.length - 1; index >= 0; index--) {
+        const box = boxes[index];
+
+        if (
+            point.x >= box.x_min &&
+            point.x <= box.x_max &&
+            point.y >= box.y_min &&
+            point.y <= box.y_max
+        ) {
+            return index;
+        }
+    }
+
+    return -1;
+}
+
+function resizeBox(original, handle, point) {
+    const box = { ...original };
+
+    if (handle.includes("w")) {
+        box.x_min = Math.min(point.x, original.x_max - MIN_BOX_SIZE);
+    }
+    if (handle.includes("e")) {
+        box.x_max = Math.max(point.x, original.x_min + MIN_BOX_SIZE);
+    }
+    if (handle.includes("n")) {
+        box.y_min = Math.min(point.y, original.y_max - MIN_BOX_SIZE);
+    }
+    if (handle.includes("s")) {
+        box.y_max = Math.max(point.y, original.y_min + MIN_BOX_SIZE);
+    }
+
+    box.x_min = clamp(box.x_min, 0, canvas.width);
+    box.x_max = clamp(box.x_max, 0, canvas.width);
+    box.y_min = clamp(box.y_min, 0, canvas.height);
+    box.y_max = clamp(box.y_max, 0, canvas.height);
+
+    return box;
+}
+
+canvas.addEventListener("pointerdown", event => {
+    if (!imageLoaded) return;
+
+    event.preventDefault();
+    canvas.focus();
+
+    const point = getCoordinates(event);
+
+    // First check the selected box's resize handles.
+    if (selectedIndex >= 0) {
+        const selectedBox = boxes[selectedIndex];
+        const handle = findHandle(point, selectedBox);
+
+        if (handle) {
+            interaction = {
+                type: "resize",
+                index: selectedIndex,
+                handle: handle,
+                original: { ...selectedBox },
+                changed: false
+            };
+
+            canvas.setPointerCapture(event.pointerId);
+            return;
+        }
+    }
+
+    // Next check whether an existing box was clicked.
+    const hitIndex = findBox(point);
+
+    if (hitIndex >= 0) {
+        selectedIndex = hitIndex;
+
+        interaction = {
+            type: "move",
+            index: hitIndex,
+            start: point,
+            original: { ...boxes[hitIndex] },
+            changed: false
+        };
+
+        redraw();
+        canvas.setPointerCapture(event.pointerId);
+        return;
+    }
+
+    // Empty space starts a new bounding box.
+    selectedIndex = -1;
+
+    interaction = {
+        type: "draw",
+        start: point
+    };
+
+    currentBox = {
+        x_min: point.x,
+        y_min: point.y,
+        x_max: point.x,
+        y_max: point.y
+    };
+
+    redraw();
+    canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener("pointermove", event => {
+    if (!interaction) return;
+
+    event.preventDefault();
+
+    const point = getCoordinates(event);
+
+    if (interaction.type === "draw") {
+        currentBox = {
+            x_min: Math.min(interaction.start.x, point.x),
+            y_min: Math.min(interaction.start.y, point.y),
+            x_max: Math.max(interaction.start.x, point.x),
+            y_max: Math.max(interaction.start.y, point.y)
+        };
+    }
+
+    if (interaction.type === "move") {
+        const dx = point.x - interaction.start.x;
+        const dy = point.y - interaction.start.y;
+        const original = interaction.original;
+
+        const width = boxWidth(original);
+        const height = boxHeight(original);
+
+        const xMin = clamp(
+            original.x_min + dx,
+            0,
+            canvas.width - width
+        );
+
+        const yMin = clamp(
+            original.y_min + dy,
+            0,
+            canvas.height - height
+        );
+
+        boxes[interaction.index] = {
+            ...original,
+            x_min: xMin,
+            y_min: yMin,
+            x_max: xMin + width,
+            y_max: yMin + height
+        };
+
+        interaction.changed =
+            interaction.changed || Math.abs(dx) > 0 || Math.abs(dy) > 0;
+    }
+
+    if (interaction.type === "resize") {
+        boxes[interaction.index] = resizeBox(
+            interaction.original,
+            interaction.handle,
+            point
+        );
+
+        interaction.changed = true;
+    }
+
+    redraw();
+});
+
+function finishInteraction(event) {
+    if (!interaction) return;
+
+    const completed = interaction;
+
+    if (completed.type === "draw" && currentBox) {
+        if (
+            boxWidth(currentBox) >= MIN_BOX_SIZE &&
+            boxHeight(currentBox) >= MIN_BOX_SIZE
+        ) {
+            boxes.push(currentBox);
+            selectedIndex = boxes.length - 1;
+            sendValue();
+        }
+    } else if (
+        (completed.type === "move" || completed.type === "resize") &&
+        completed.changed
+    ) {
+        sendValue();
+    }
+
+    interaction = null;
+    currentBox = null;
+    redraw();
+}
+
+canvas.addEventListener("pointerup", finishInteraction);
+canvas.addEventListener("pointercancel", finishInteraction);
+
+deleteButton.addEventListener("click", () => {
+    if (selectedIndex < 0) return;
+
+    boxes.splice(selectedIndex, 1);
+    selectedIndex = -1;
+
+    sendValue();
+    redraw();
+});
+
+canvas.addEventListener("keydown", event => {
+    if (
+        (event.key === "Delete" || event.key === "Backspace") &&
+        selectedIndex >= 0
+    ) {
+        event.preventDefault();
+        boxes.splice(selectedIndex, 1);
+        selectedIndex = -1;
+        sendValue();
+        redraw();
+    }
+});
+
+function render(args) {
+    const nextImageData = args.image_data;
+
+    // Preserve the incoming annotation metadata.
+    boxes = (args.boxes || []).map(box => ({ ...box }));
+
+    selectedIndex = -1;
+    interaction = null;
+    currentBox = null;
+
+    if (nextImageData !== imageData) {
+        imageData = nextImageData;
+
+        image.onload = function() {
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            imageLoaded = true;
+            redraw();
+            setFrameHeight();
+        };
+
+        image.onerror = function() {
+            imageLoaded = false;
+            statusElement.textContent = "Could not load image.";
+        };
+
+        image.src = imageData;
+    } else {
+        redraw();
+        setFrameHeight();
+    }
+}
+
+window.addEventListener("message", event => {
+    if (
+        event.data &&
+        event.data.type === "streamlit:render"
+    ) {
+        render(event.data.args);
+    }
+});
+
+window.parent.postMessage({
+    isStreamlitMessage: true,
+    type: "streamlit:componentReady",
+    apiVersion: 1
+}, "*");
+
+setFrameHeight();
+</script>
+</body>
+</html>

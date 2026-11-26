@@ -1,0 +1,27 @@
+
+from pathlib import Path
+
+PROJECT_DIR = Path(__file__).resolve().parent
+
+DATA_DIR = PROJECT_DIR / "data"
+UPLOAD_DIR = DATA_DIR / "uploads"
+THUMBNAIL_DIR = DATA_DIR / "thumbnails"
+EXPORT_DIR = DATA_DIR / "exports"
+
+DATABASE_DIR = PROJECT_DIR / "database"
+DATABASE_PATH = DATABASE_DIR / "annotations.db"
+
+ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_UPLOAD_MB = 20
+THUMBNAIL_SIZE = (480, 320)
+
+APP_TITLE = "AI Image Annotation Platform"
+APP_VERSION = "0.1.0"
+
+for directory in [
+    UPLOAD_DIR,
+    THUMBNAIL_DIR,
+    EXPORT_DIR,
+    DATABASE_DIR
+]:
+    directory.mkdir(parents=True, exist_ok=True)
