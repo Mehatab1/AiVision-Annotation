@@ -1,0 +1,39 @@
+"""
+VisionLab: AI-assisted image annotation.
+
+Start the whole application with:
+    streamlit run app.py
+"""
+
+import streamlit as st
+
+from config import APP_TITLE, APP_VERSION
+
+from src.storage import initialize_database
+from src.annotation.database import (
+    initialize_annotation_tables,
+    sync_all_annotation_statuses,
+)
+
+
+st.set_page_config(
+    page_title=APP_TITLE,
+    page_icon="🖼️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# Every page can rely on the tables existing and statuses being current.
+initialize_database()
+initialize_annotation_tables()
+sync_all_annotation_statuses()
+
+pages = [
+    st.Page("views/dashboard.py", title="Dataset", icon="🖼️", default=True),
+    st.Page("views/annotate.py", title="Annotate", icon="✏️"),
+]
+
+with st.sidebar:
+    st.caption(f"VisionLab · AI-assisted annotation · v{APP_VERSION}")
+
+st.navigation(pages).run()

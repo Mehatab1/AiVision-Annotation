@@ -23,6 +23,7 @@ from src.annotation.database import (
     update_annotation,
     delete_annotation,
     get_or_create_class,
+    set_image_completed,
 )
 
 from src.annotation.component import annotation_canvas
@@ -49,17 +50,15 @@ def get_detector():
 # 1. INITIALIZATION
 # ==================================================
 
-st.set_page_config(
-    page_title="AI Image Annotation Platform",
-    page_icon="🎯",
-    layout="wide"
-)
-
+# Page setup lives in app.py. These calls are idempotent.
 initialize_database()
 initialize_annotation_tables()
 
-st.title("🎯 AI Image Annotation Platform")
-st.caption("Milestone 5 — Editable Bounding Boxes")
+st.title("✏️ Annotate")
+st.caption(
+    "Draw boxes yourself or let the AI suggest them, "
+    "then review, correct and save."
+)
 
 
 # ==================================================
@@ -154,6 +153,12 @@ if not all_images:
 image_records = [dict(record) for record in all_images]
 image_lookup = {record["image_id"]: record for record in image_records}
 image_ids = list(image_lookup.keys())
+
+# An image opened from the Dataset page.
+opened_image_id = st.session_state.pop("open_image_id", None)
+
+if opened_image_id in image_lookup:
+    st.session_state.selected_image_id = opened_image_id
 
 if (
     "selected_image_id" not in st.session_state
@@ -262,11 +267,25 @@ image_width, image_height = image.size
 
 st.markdown(f"### Currently selected: {selected_record['original_name']}")
 
-col1, col2, col3, col4 = st.columns(4)
+col1, col2, col3, col4, col5 = st.columns(5)
 col1.metric("Gallery images", len(image_records))
 col2.metric("Image width", f"{image_width} px")
 col3.metric("Image height", f"{image_height} px")
 col4.metric("File size", f"{selected_record['file_size'] / 1024:.1f} KB")
+col5.metric("Status", selected_record["annotation_status"])
+
+if selected_record["annotation_status"] == "Completed":
+    if st.button("Reopen image", key=f"reopen_{selected_image_id}"):
+        set_image_completed(selected_image_id, False)
+        st.rerun()
+else:
+    if st.button(
+        "Mark image as completed",
+        key=f"complete_{selected_image_id}",
+        help="Use when every object in this image has a box.",
+    ):
+        set_image_completed(selected_image_id, True)
+        st.rerun()
 
 st.image(
     image,

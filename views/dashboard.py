@@ -1,53 +1,16 @@
 
 import streamlit as st
 
-from config import (
-    APP_TITLE,
-    APP_VERSION,
-    MAX_UPLOAD_MB,
-)
+from config import MAX_UPLOAD_MB
 
 from src.storage import (
-    initialize_database,
     save_uploaded_image,
     get_all_images,
     delete_image,
     get_thumbnail_path,
 )
 
-st.set_page_config(
-    page_title=APP_TITLE,
-    page_icon="🖼️",
-    layout="wide",
-    initial_sidebar_state="expanded",
-)
-
-# Initialize persistent storage.
-initialize_database()
-
-# -------------------------------------------------
-# Sidebar
-# -------------------------------------------------
-
-with st.sidebar:
-
-    st.title("🖼️ VisionLab")
-
-    st.caption("AI-Assisted Image Annotation Platform")
-
-    st.divider()
-
-    page = st.radio(
-        "Navigation",
-        [
-            "Dashboard",
-            "Image Dataset",
-        ],
-    )
-
-    st.divider()
-
-    st.caption(f"Version {APP_VERSION}")
+# Page setup, database initialisation and navigation live in app.py.
 
 # -------------------------------------------------
 # Dashboard
@@ -250,6 +213,16 @@ else:
                     st.text(
                         f"SHA-256: {image['file_hash']}"
                     )
+
+                if st.button(
+                    "Annotate",
+                    key=f"annotate_{image['image_id']}",
+                    type="primary",
+                ):
+                    # Picked up by the Annotate page before its gallery
+                    # selector is drawn.
+                    st.session_state["open_image_id"] = image["image_id"]
+                    st.switch_page("views/annotate.py")
 
                 if st.button(
                     "Delete Image",

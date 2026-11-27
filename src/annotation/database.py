@@ -421,6 +421,51 @@ def delete_annotation(annotation_id):
 
         connection.commit()
 
+def sync_all_annotation_statuses():
+    """
+    Keep image status in line with its annotations.
+
+    Pending      no boxes yet
+    In Progress  at least one box
+    Completed    set only by the user, never changed here
+    """
+
+    with get_connection() as connection:
+        connection.execute("""
+            UPDATE images
+            SET annotation_status = CASE
+                WHEN EXISTS (
+                    SELECT 1 FROM annotations a
+                    WHERE a.image_id = images.image_id
+                ) THEN 'In Progress'
+                ELSE 'Pending'
+            END
+            WHERE annotation_status IS NULL
+               OR annotation_status != 'Completed'
+        """)
+
+        connection.commit()
+
+
+def set_image_completed(image_id, completed):
+    """Mark an image as fully annotated, or reopen it."""
+
+    with get_connection() as connection:
+        cursor = connection.execute(
+            "UPDATE images SET annotation_status = ? WHERE image_id = ?",
+            ("Completed" if completed else "In Progress", image_id)
+        )
+
+        connection.commit()
+
+        if cursor.rowcount == 0:
+            raise ValueError("Image not found.")
+
+    if not completed:
+        # Reopened images go back to Pending or In Progress.
+        sync_all_annotation_statuses()
+
+
 def get_images_for_class(class_id):
     """Return all images containing at least one annotation of this class."""
 

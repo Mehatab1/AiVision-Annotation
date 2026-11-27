@@ -287,3 +287,52 @@ def test_editing_manual_box_stays_manual(temp_db):
     db.update_annotation(annotation_id, class_id, 5, 5, 60, 60)
 
     assert _get(image_id, annotation_id)["source"] == "manual"
+
+
+# --------------------------------------------------
+# Image status
+# --------------------------------------------------
+
+def _status(path, image_id):
+    with sqlite3.connect(path) as connection:
+        return connection.execute(
+            "SELECT annotation_status FROM images WHERE image_id = ?",
+            (image_id,),
+        ).fetchone()[0]
+
+
+def test_status_follows_annotations(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    class_id = db.add_class("cat")
+
+    db.sync_all_annotation_statuses()
+    assert _status(temp_db, image_id) == "Pending"
+
+    annotation_id = db.create_annotation(image_id, class_id, 1, 2, 30, 40)
+    db.sync_all_annotation_statuses()
+    assert _status(temp_db, image_id) == "In Progress"
+
+    db.delete_annotation(annotation_id)
+    db.sync_all_annotation_statuses()
+    assert _status(temp_db, image_id) == "Pending"
+
+
+def test_completed_is_kept_until_reopened(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+
+    # An image with no objects can still be marked completed.
+    db.set_image_completed(image_id, True)
+    db.sync_all_annotation_statuses()
+    assert _status(temp_db, image_id) == "Completed"
+
+    db.set_image_completed(image_id, False)
+    assert _status(temp_db, image_id) == "Pending"
+
+
+def test_set_image_completed_unknown_image(temp_db):
+    db.initialize_annotation_tables()
+
+    with pytest.raises(ValueError):
+        db.set_image_completed("missing", True)

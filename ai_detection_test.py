@@ -9,9 +9,8 @@ from PIL import Image, ImageDraw
 # 1. PROJECT CONFIGURATION
 # --------------------------------------------------
 
-PROJECT_DIR = Path(
-    "/home/jovyan/vault/Project/AiVision/ai-image-annotation"
-)
+# Project root, wherever the repository is checked out.
+PROJECT_DIR = Path(__file__).resolve().parent
 
 if str(PROJECT_DIR) not in sys.path:
     sys.path.insert(0, str(PROJECT_DIR))
