@@ -1,0 +1,107 @@
+{
+  "dataset": "coco_val2017_500_seed42",
+  "created": "2026-11-27T15:30:36.455361+00:00",
+  "settings": {
+    "ground_truth": "data/eval/coco_val2017_500_seed42/instances.json",
+    "ground_truth_sha256": "657b8f0b7d17389862afee4691beccf9a715495d5e544ac30afb274a90eb1697",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.8.0-139-generic-x86_64-with-glibc2.39",
+    "torch": "2.9.0+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 500,
+    "objects": 3206,
+    "crowd_regions": 39,
+    "classes_with_objects": 79,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.4153443320935341,
+    "mAP50": 0.5975593147331684,
+    "mAP75": 0.43966288824637173,
+    "precision": 0.7599078341013825,
+    "recall": 0.5143480973175296,
+    "f1": 0.6134672619047619,
+    "mean_iou_true_positives": 0.8547792071643114,
+    "tp": 1649,
+    "fp": 521,
+    "fn": 1557
+  },
+  "pycocotools": {
+    "AP50_95": 0.415344332093534,
+    "AP50": 0.5975593147331684,
+    "AP75": 0.4396628882463718,
+    "AP_small": 0.1949703332271129,
+    "AP_medium": 0.4610169658225056,
+    "AP_large": 0.6146607319211062,
+    "AR1": 0.34117683238817176,
+    "AR10": 0.5152646486111888,
+    "AR100": 0.5506795581106431,
+    "AR_small": 0.3083768351735882,
+    "AR_medium": 0.6160350459077119,
+    "AR_large": 0.7449716465032276
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 1233,
+      "missed": 954,
+      "recall": 0.22627737226277367
+    },
+    "medium": {
+      "objects": 1107,
+      "missed": 442,
+      "recall": 0.6007226738934056
+    },
+    "large": {
+      "objects": 866,
+      "missed": 161,
+      "recall": 0.8140877598152425
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "poor localisation": 189,
+      "wrong class": 80,
+      "background": 247,
+      "duplicate": 5
+    },
+    "false_negatives": {
+      "poor localisation": 276,
+      "below confidence threshold": 743,
+      "not detected": 467,
+      "wrong class": 71
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 9.275384247303009,
+    "mean": 10.739489463167283
+  },
+  "predictions": 41987,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": [
+    "397681_000000397681.jpg",
+    "89648_000000089648.jpg",
+    "286182_000000286182.jpg",
+    "229659_000000229659.jpg",
+    "39405_000000039405.jpg",
+    "190236_000000190236.jpg",
+    "298396_000000298396.jpg",
+    "226984_000000226984.jpg",
+    "439994_000000439994.jpg",
+    "397354_000000397354.jpg",
+    "307074_000000307074.jpg",
+    "450399_000000450399.jpg"
+  ]
+}
