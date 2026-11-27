@@ -2,6 +2,7 @@ from src.annotation.database import get_images_for_class
 
 import streamlit as st
 import hashlib
+from datetime import datetime, timezone
 from io import BytesIO
 
 from PIL import Image
@@ -36,6 +37,16 @@ from src.annotation.ai_suggestions import (
 
 from src.ai_detection import load_model, detect_image
 from src.ai_detection.detector import DEFAULT_MODEL_PATH
+
+from src.effort import (
+    MODES,
+    add_suggestions_offered,
+    cancel_session,
+    finish_session,
+    get_open_session,
+    start_session,
+)
+from src.effort.report import MODE_LABELS
 
 MODEL_NAME = DEFAULT_MODEL_PATH.stem
 
@@ -274,6 +285,15 @@ col3.metric("Image height", f"{image_height} px")
 col4.metric("File size", f"{selected_record['file_size'] / 1024:.1f} KB")
 col5.metric("Status", selected_record["annotation_status"])
 
+open_session = get_open_session(selected_image_id)
+
+# Drafts from the previous run that belong to this image.
+pending_drafts = (
+    st.session_state.get("canvas_boxes", [])
+    if st.session_state.get("active_annotation_image") == selected_image_id
+    else []
+)
+
 if selected_record["annotation_status"] == "Completed":
     if st.button("Reopen image", key=f"reopen_{selected_image_id}"):
         set_image_completed(selected_image_id, False)
@@ -284,8 +304,83 @@ else:
         key=f"complete_{selected_image_id}",
         help="Use when every object in this image has a box.",
     ):
-        set_image_completed(selected_image_id, True)
-        st.rerun()
+        if pending_drafts:
+            st.warning(
+                f"Save or reject the {len(pending_drafts)} unsaved box(es) "
+                "below before completing this image."
+            )
+        else:
+            set_image_completed(selected_image_id, True)
+
+            if open_session:
+                finished = finish_session(open_session["session_id"])
+                st.session_state.session_message = (
+                    selected_image_id,
+                    f"Timed session recorded: {MODE_LABELS[finished['mode']]}, "
+                    f"{finished['duration_seconds']:.0f} s, "
+                    f"{finished['boxes_total']} box(es) "
+                    f"({finished['boxes_manual']} manual, {finished['boxes_ai']} ai, "
+                    f"{finished['boxes_ai_corrected']} ai_corrected).",
+                )
+
+            st.rerun()
+
+session_message = st.session_state.pop("session_message", None)
+
+if session_message and session_message[0] == selected_image_id:
+    st.success(session_message[1])
+
+
+# ==================================================
+# 5A. TIMED SESSION (manual vs AI-assisted)
+# ==================================================
+
+with st.expander("⏱ Timed session (effort study)", expanded=open_session is not None):
+
+    if open_session:
+        started = datetime.fromisoformat(open_session["started_at"])
+        elapsed = (datetime.now(timezone.utc) - started).total_seconds()
+
+        st.markdown(
+            f"**{MODE_LABELS[open_session['mode']]}** session running "
+            f"({elapsed:.0f} s when this page was drawn). It stops when you "
+            "click **Mark image as completed**."
+        )
+
+        if st.button("Cancel session", key=f"cancel_session_{selected_image_id}"):
+            cancel_session(open_session["session_id"])
+            st.rerun()
+
+    elif selected_record["annotation_status"] != "Pending":
+        st.caption(
+            "Timed sessions start on images without boxes, so the time covers "
+            "the whole job. Open a Pending image to start one."
+        )
+
+    else:
+        session_mode = st.radio(
+            "Mode",
+            options=list(MODES),
+            format_func=MODE_LABELS.get,
+            horizontal=True,
+            key=f"session_mode_{selected_image_id}",
+        )
+
+        st.caption(
+            "Manual switches AI suggestions off. AI-assisted lets you use them. "
+            "Results are on the Effort page."
+        )
+
+        if st.button("Start timed session", key=f"start_session_{selected_image_id}"):
+            start_session(selected_image_id, session_mode)
+
+            # Start from a clean canvas.
+            st.session_state.canvas_boxes = []
+            st.session_state.canvas_revision = st.session_state.get("canvas_revision", 0) + 1
+            st.session_state.pop("ai_message", None)
+            st.rerun()
+
+manual_session = bool(open_session and open_session["mode"] == "manual")
 
 st.image(
     image,
@@ -377,7 +472,9 @@ with ai_col1:
 with ai_col2:
     run_ai = st.button(
         "🤖 Suggest boxes with AI",
-        use_container_width=True
+        use_container_width=True,
+        disabled=manual_session,
+        help="Switched off during a manual timed session." if manual_session else None,
     )
 
 if run_ai:
@@ -419,6 +516,9 @@ if run_ai:
             )
 
             st.session_state.canvas_boxes = manual_drafts + new_suggestions
+
+            if open_session:
+                add_suggestions_offered(open_session["session_id"], len(new_suggestions))
             st.session_state.canvas_revision += 1
 
             message = (

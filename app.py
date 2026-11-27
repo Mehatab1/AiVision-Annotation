@@ -14,6 +14,7 @@ from src.annotation.database import (
     initialize_annotation_tables,
     sync_all_annotation_statuses,
 )
+from src.effort import initialize_session_table
 
 
 st.set_page_config(
@@ -26,12 +27,14 @@ st.set_page_config(
 # Every page can rely on the tables existing and statuses being current.
 initialize_database()
 initialize_annotation_tables()
+initialize_session_table()
 sync_all_annotation_statuses()
 
 pages = [
     st.Page("views/dashboard.py", title="Dataset", icon="🖼️", default=True),
     st.Page("views/annotate.py", title="Annotate", icon="✏️"),
     st.Page("views/export.py", title="Export", icon="📦"),
+    st.Page("views/effort.py", title="Effort", icon="⏱"),
 ]
 
 with st.sidebar:
