@@ -8,6 +8,16 @@ from datetime import datetime, timezone
 from src.storage import get_connection
 
 
+# Where a saved box came from:
+#   manual       - drawn by the user
+#   ai           - AI prediction accepted without changes
+#   ai_corrected - AI prediction whose box or class the user changed
+ANNOTATION_SOURCES = ("manual", "ai", "ai_corrected")
+
+# Coordinate changes smaller than this (in pixels) are ignored.
+COORDINATE_TOLERANCE = 0.01
+
+
 def initialize_annotation_tables():
     """Create annotation and class tables."""
 
@@ -53,7 +63,34 @@ def initialize_annotation_tables():
             ON annotations(image_id)
         """)
 
+        _add_missing_annotation_columns(connection)
+
         connection.commit()
+
+
+def _add_missing_annotation_columns(connection):
+    """
+    Add AI provenance columns to databases created before they existed.
+
+    Safe to run repeatedly. Existing rows become source = 'manual'.
+    """
+
+    existing = {
+        row["name"]
+        for row in connection.execute("PRAGMA table_info(annotations)")
+    }
+
+    new_columns = {
+        "source": "TEXT NOT NULL DEFAULT 'manual'",
+        "confidence": "REAL",
+        "model_name": "TEXT",
+    }
+
+    for name, definition in new_columns.items():
+        if name not in existing:
+            connection.execute(
+                f"ALTER TABLE annotations ADD COLUMN {name} {definition}"
+            )
 
 
 def add_class(name):
@@ -81,6 +118,45 @@ def add_class(name):
             raise ValueError(
                 f"Class '{name}' already exists."
             )
+
+
+def get_or_create_class(name):
+    """
+    Return the class_id for a class name, creating the class if needed.
+
+    Matching is case-insensitive, so a YOLO label 'dog' reuses an
+    existing class 'Dog' instead of creating a duplicate.
+    """
+
+    name = name.strip()
+
+    if not name:
+        raise ValueError("Class name cannot be empty.")
+
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT class_id FROM annotation_classes WHERE name = ?",
+            (name,)
+        ).fetchone()
+
+    if row is not None:
+        return row["class_id"]
+
+    try:
+        return add_class(name)
+
+    except ValueError:
+        # Another session created the same class in the meantime.
+        with get_connection() as connection:
+            row = connection.execute(
+                "SELECT class_id FROM annotation_classes WHERE name = ?",
+                (name,)
+            ).fetchone()
+
+        if row is None:
+            raise
+
+        return row["class_id"]
 
 
 def get_classes():
@@ -111,6 +187,31 @@ def delete_class(class_id):
             raise ValueError(
                 "This class is being used by existing annotations."
             )
+
+
+def _validate_provenance(source, confidence, model_name):
+
+    if source not in ANNOTATION_SOURCES:
+        raise ValueError(
+            f"Invalid annotation source: {source!r}. "
+            f"Expected one of {ANNOTATION_SOURCES}."
+        )
+
+    if source == "manual" and (confidence is not None or model_name):
+        raise ValueError(
+            "Manual annotations cannot have a confidence or model name."
+        )
+
+    if confidence is not None:
+        confidence = float(confidence)
+
+        if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            raise ValueError("Confidence must be between 0 and 1.")
+
+    if model_name is not None:
+        model_name = str(model_name).strip() or None
+
+    return source, confidence, model_name
 
 
 def _validate_box(image_id, x_min, y_min, x_max, y_max):
@@ -150,12 +251,25 @@ def create_annotation(
     x_min,
     y_min,
     x_max,
-    y_max
+    y_max,
+    source="manual",
+    confidence=None,
+    model_name=None
 ):
-    """Save a new bounding-box annotation."""
+    """
+    Save a new bounding-box annotation.
+
+    For accepted AI predictions pass source='ai' (or 'ai_corrected'
+    if the user edited the box before saving), plus the model
+    confidence and model name.
+    """
 
     box = _validate_box(
         image_id, x_min, y_min, x_max, y_max
+    )
+
+    source, confidence, model_name = _validate_provenance(
+        source, confidence, model_name
     )
 
     annotation_id = str(uuid.uuid4())
@@ -172,15 +286,21 @@ def create_annotation(
                 y_min,
                 x_max,
                 y_max,
+                source,
+                confidence,
+                model_name,
                 created_at,
                 updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             annotation_id,
             image_id,
             class_id,
             *box,
+            source,
+            confidence,
+            model_name,
             timestamp,
             timestamp
         ))
@@ -204,6 +324,9 @@ def get_annotations_for_image(image_id):
                 a.y_min,
                 a.x_max,
                 a.y_max,
+                a.source,
+                a.confidence,
+                a.model_name,
                 a.created_at,
                 a.updated_at
             FROM annotations a
@@ -224,11 +347,16 @@ def update_annotation(
     x_max,
     y_max
 ):
-    """Update an existing bounding box."""
+    """
+    Update an existing bounding box.
+
+    An accepted AI box ('ai') becomes 'ai_corrected' when its
+    coordinates or class change.
+    """
 
     with get_connection() as connection:
         row = connection.execute("""
-            SELECT image_id
+            SELECT image_id, class_id, x_min, y_min, x_max, y_max, source
             FROM annotations
             WHERE annotation_id = ?
         """, (annotation_id,)).fetchone()
@@ -242,6 +370,20 @@ def update_annotation(
         image_id, x_min, y_min, x_max, y_max
     )
 
+    old_box = (row["x_min"], row["y_min"], row["x_max"], row["y_max"])
+
+    box_changed = any(
+        abs(new - old) > COORDINATE_TOLERANCE
+        for new, old in zip(box, old_box)
+    )
+
+    class_changed = int(class_id) != int(row["class_id"])
+
+    source = row["source"]
+
+    if source == "ai" and (box_changed or class_changed):
+        source = "ai_corrected"
+
     with get_connection() as connection:
         cursor = connection.execute("""
             UPDATE annotations
@@ -251,11 +393,13 @@ def update_annotation(
                 y_min = ?,
                 x_max = ?,
                 y_max = ?,
+                source = ?,
                 updated_at = ?
             WHERE annotation_id = ?
         """, (
             class_id,
             *box,
+            source,
             datetime.now(timezone.utc).isoformat(),
             annotation_id
         ))
