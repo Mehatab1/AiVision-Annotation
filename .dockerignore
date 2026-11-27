@@ -14,6 +14,7 @@ database
 
 # Downloaded and checksummed during the build
 models/*.pt
+models/*.ts
 
 # Large or local-only files
 reports/evaluation/*/predictions.json

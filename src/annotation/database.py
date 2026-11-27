@@ -632,6 +632,32 @@ def set_image_completed(image_id, completed):
         sync_all_annotation_statuses()
 
 
+def get_project_annotations(project_id):
+    """Every saved box of a project with its image's file and label name."""
+
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT
+                a.annotation_id,
+                a.image_id,
+                i.stored_name,
+                a.class_id,
+                c.name AS class_name,
+                a.x_min,
+                a.y_min,
+                a.x_max,
+                a.y_max,
+                a.updated_at
+            FROM annotations a
+            JOIN images i ON i.image_id = a.image_id
+            JOIN annotation_classes c ON c.class_id = a.class_id
+            WHERE i.project_id = ?
+            ORDER BY i.created_at, a.created_at
+        """, (project_id,)).fetchall()
+
+    return [dict(row) for row in rows]
+
+
 def get_images_for_class(class_id):
     """Return all images containing at least one annotation of this class."""
 

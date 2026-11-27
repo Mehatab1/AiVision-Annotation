@@ -24,6 +24,8 @@ database/*.sqlite3
 models/*.pt
 models/*.pth
 models/*.onnx
+models/*.ts
+models/*.part
 
 # Logs
 *.log

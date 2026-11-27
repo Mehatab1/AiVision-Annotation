@@ -49,8 +49,15 @@ with st.expander("➕ New project", expanded=False):
         )
         labels_text = st.text_area(
             "Labels",
-            placeholder="One label per line, e.g.\nRed blood cell\nWhite blood cell\nPlatelet",
-            help="You can add, rename and remove labels later.",
+            placeholder=(
+                "One label per line, e.g.\nRBC: red blood cell\n"
+                "WBC: white blood cell\nPlatelet"
+            ),
+            help=(
+                "After a colon you can say what the AI should look for, if the "
+                "label name alone is unclear (an abbreviation, a code). "
+                "You can add, rename and remove labels later."
+            ),
             key="new_project_labels",
         )
 
@@ -119,7 +126,11 @@ usage = count_class_usage(project_id)
 if labels:
     st.dataframe(
         [
-            {"Label": label["name"], "Boxes": usage.get(label["class_id"], 0)}
+            {
+                "Label": label["name"],
+                "AI looks for": label["prompt"] or label["name"],
+                "Boxes": usage.get(label["class_id"], 0),
+            }
             for label in labels
         ],
         hide_index=True,
@@ -134,7 +145,7 @@ with add_col:
     with st.form("add_label_form", clear_on_submit=True):
         new_labels = st.text_area(
             "Add labels",
-            placeholder="One per line",
+            placeholder="One per line, optionally Name: what the AI looks for",
             height=100,
             key="add_labels_text",
         )
@@ -163,23 +174,39 @@ with edit_col:
     if labels:
         label_by_id = {label["class_id"]: label for label in labels}
 
-        with st.form("edit_label_form"):
-            chosen = st.selectbox(
-                "Label",
-                options=list(label_by_id),
-                format_func=lambda class_id: label_by_id[class_id]["name"],
-                key="edit_label_choice",
+        chosen = st.selectbox(
+            "Edit label",
+            options=list(label_by_id),
+            format_func=lambda class_id: label_by_id[class_id]["name"],
+            key="edit_label_choice",
+        )
+        label = label_by_id[chosen]
+
+        # Keyed by label, so the fields show the chosen label's values.
+        with st.form(f"edit_label_form_{chosen}"):
+            new_label_name = st.text_input(
+                "Name", value=label["name"], key=f"label_name_{chosen}"
             )
-            renamed = st.text_input("New name", key="edit_label_name")
+            new_label_prompt = st.text_input(
+                "AI description (optional)",
+                value=label["prompt"] or "",
+                key=f"label_prompt_{chosen}",
+                placeholder=f"e.g. a plain-English name for {label['name']}",
+                help=(
+                    "What the AI should look for when the name alone is unclear. "
+                    "Separate alternatives with ';', e.g. 'red blood cell; erythrocyte'. "
+                    "Leave empty to use the name."
+                ),
+            )
 
-            rename_col, delete_col = st.columns(2)
-            rename = rename_col.form_submit_button("Rename")
-            remove = delete_col.form_submit_button("Delete")
+            save_col, delete_col = st.columns(2)
+            save = save_col.form_submit_button("Save")
+            remove = delete_col.form_submit_button("Delete label")
 
-            if rename:
+            if save:
                 try:
-                    update_class(chosen, name=renamed)
-                    _flash("success", f"Renamed to '{renamed.strip()}'. Saved boxes keep it.")
+                    update_class(chosen, name=new_label_name, prompt=new_label_prompt)
+                    _flash("success", f"Saved label '{new_label_name.strip()}'. Saved boxes keep it.")
                     st.rerun()
                 except ValueError as error:
                     st.error(str(error))
@@ -187,7 +214,7 @@ with edit_col:
             if remove:
                 try:
                     delete_class(chosen)
-                    _flash("success", f"Deleted label '{label_by_id[chosen]['name']}'.")
+                    _flash("success", f"Deleted label '{label['name']}'.")
                     st.rerun()
                 except ValueError as error:
                     st.error(str(error))

@@ -15,7 +15,7 @@ Built for the *AI Vision* course project at SRH University Heidelberg.
 - **Projects**: one project per dataset or task (street scenes, cells, products, documents …), each with its own images, labels, exports and timed sessions. No labels are built in; you define them per project.
 - **Dataset**: upload JPEG, PNG, WebP, TIFF or BMP images, including greyscale, 16-bit and transparent ones (duplicates detected by SHA-256 within a project), gallery with status filter.
 - **Annotate**: draw, move, resize and delete boxes; add labels; browse images by label.
-- **AI suggestions**: YOLO11n runs on the current image; suggestions appear as dashed amber boxes. Accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`.
+- **AI suggestions that follow your labels**: an open-vocabulary detector (YOLOE-26) looks for the current project's labels by name (or by a short description you give a label), or for objects similar to boxes you already saved (example boxes). The COCO detector YOLO11n is still available for everyday objects. Suggestions appear as dashed amber boxes under your label names; accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`, plus the model and prompt type.
 - **Status tracking**: images are *Pending*, *In Progress* or *Completed*.
 - **Export**: one zip with images, COCO JSON and YOLO labels (`data.yaml`, `labels/*.txt`).
 - **Evaluation**: scripts that build a fixed COCO val2017 test set and report mAP@0.5:0.95, mAP@0.5, precision, recall and IoU, with failure analysis, cross-checked against pycocotools.
@@ -30,7 +30,8 @@ docker compose up --build
 ```
 
 Open <http://localhost:8501>. The first build downloads PyTorch (CPU) and the
-YOLO11n weights (checked against a SHA-256), so it takes a few minutes.
+model files (about 340 MB, each checked against a SHA-256), so it takes a few
+minutes.
 
 Your images, database and reports are kept in `data/`, `database/` and
 `reports/` on the host, so they survive restarts and exports appear in
@@ -51,9 +52,8 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt      # installs PyTorch via Ultralytics
 
-# Model weights (5.6 MB), the same file used in the evaluation
-mkdir -p models
-python -c "import urllib.request; urllib.request.urlretrieve('https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt', 'models/yolo11n.pt')"
+# Model files (about 340 MB), checked against SHA-256 sums
+python scripts/download_models.py
 
 streamlit run app.py
 ```
@@ -84,7 +84,12 @@ Anyone with that URL can open the app, so stop the tunnel when you are done.
 2. **Dataset**: upload images. Each card has **Annotate** to open it in the workspace.
 3. **Annotate**:
    - Add more labels in the sidebar if needed.
-   - Draw boxes by dragging on the image, or click **🤖 Suggest boxes with AI**. The confidence slider controls how many suggestions appear.
+   - Draw boxes by dragging on the image, or click **🤖 Suggest boxes with AI**. Under *AI suggests* choose what it looks for:
+     - *Your labels*: each label by its name, or by its AI description from the Projects page (useful for abbreviations, e.g. `RBC: red blood cell`).
+     - *Your example boxes*: objects that look like boxes already saved with each label in this project, including ones on the current image. Draw one or two, save them, and let the AI find the rest.
+     - *Everyday objects (COCO)*: YOLO11n with its 80 fixed classes.
+
+     The confidence slider controls how many suggestions appear.
    - Review each suggestion under *New Annotations*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
    - **Save All New Annotations** saves every remaining box.
    - **Mark image as completed** when every object has a box.

@@ -24,6 +24,7 @@ from src.annotation.database import (
     update_annotation,
     delete_annotation,
     get_or_create_class,
+    get_project_annotations,
     set_image_completed,
 )
 
@@ -37,6 +38,12 @@ from src.annotation.ai_suggestions import (
 
 from src.ai_detection import load_model, detect_image
 from src.ai_detection.detector import DEFAULT_MODEL_PATH
+from src.ai_detection.prompts import (
+    describe_prompts,
+    label_prompts,
+    select_examples,
+    to_label_predictions,
+)
 
 from src.effort import (
     MODES,
@@ -55,6 +62,15 @@ MODEL_NAME = DEFAULT_MODEL_PATH.stem
 def get_detector():
     """Load the detector once per server process."""
     return load_model()
+
+
+@st.cache_resource(show_spinner="Loading the open-vocabulary model...")
+def get_open_vocab_detector():
+    """YOLOE, loaded once per server process and shared by all sessions."""
+    # Imported here so the page still opens if YOLOE cannot be loaded.
+    from src.ai_detection.open_vocab import OpenVocabDetector
+
+    return OpenVocabDetector()
 
 
 @st.cache_data(max_entries=16, show_spinner=False)
@@ -469,7 +485,8 @@ st.markdown(
     - **Delete:** Select a box and use the canvas delete button
       or the Delete/Backspace key.
     - **AI suggestions:** Dashed amber boxes. Move or resize them
-      to correct, then accept or reject each one below.
+      to correct, then accept or reject each one below. The AI can look
+      for your labels by name, or for objects like boxes you already saved.
     """
 )
 
@@ -477,6 +494,117 @@ st.markdown(
 # ==================================================
 # 8A. AI SUGGESTIONS
 # ==================================================
+
+AI_MODES = {
+    "labels": "Your labels",
+    "examples": "Your example boxes",
+    "coco": "Everyday objects (COCO)",
+}
+
+ai_mode = st.radio(
+    "AI suggests",
+    options=list(AI_MODES),
+    format_func=AI_MODES.get,
+    horizontal=True,
+    key="ai_mode",
+    help=(
+        "Your labels: looks for each label of this project by its name, or by "
+        "its AI description set on the Projects page. "
+        "Your example boxes: looks for objects similar to boxes already saved "
+        "with each label. "
+        "Everyday objects: YOLO11n with its 80 fixed COCO classes."
+    ),
+)
+
+ai_ready = True
+
+if ai_mode == "labels":
+    prompt_table = label_prompts(classes)
+
+    if prompt_table:
+        st.caption(f"Looking for: {describe_prompts(prompt_table)}")
+    else:
+        ai_ready = False
+        st.caption("Add a label in the sidebar first; the AI looks for your labels.")
+
+elif ai_mode == "examples":
+    project_annotations = get_project_annotations(project_id)
+    examples, example_counts = select_examples(project_annotations, selected_image_id)
+    example_labels = [cid for cid in class_names if example_counts.get(cid)]
+    without_examples = [class_names[cid] for cid in class_names if not example_counts.get(cid)]
+
+    if example_labels:
+        st.caption(
+            "Examples: "
+            + ", ".join(f"{class_names[cid]} ({example_counts[cid]})" for cid in example_labels)
+            + f" from {len(examples)} image(s)"
+            + (f" · no examples yet: {', '.join(without_examples)}" if without_examples else "")
+        )
+    else:
+        ai_ready = False
+        st.caption(
+            "No saved boxes in this project yet. Draw and save a box of a label "
+            "(here or on another image); it is then used as an example."
+        )
+
+else:
+    st.caption(
+        "Finds 80 everyday object types (people, vehicles, animals, furniture, …) "
+        "under their COCO names; choose a project label when accepting."
+    )
+
+
+def run_ai_detection(confidence):
+    """(output, predictions with project labels where possible, model name)."""
+
+    if ai_mode == "coco":
+        output = detect_image(
+            image_path=image_path,
+            model=get_detector(),
+            confidence=confidence,
+            # One suggestion per object, even if classes disagree.
+            agnostic_nms=True
+        )
+        return output, output["predictions"], MODEL_NAME
+
+    detector = get_open_vocab_detector()
+
+    if ai_mode == "labels":
+        output = detector.detect_text(
+            image_path, [text for text, _ in prompt_table], confidence
+        )
+        return (
+            output,
+            to_label_predictions(output["predictions"], prompt_table),
+            f"{detector.name}/text",
+        )
+
+    stored_names = {row["image_id"]: row["stored_name"] for row in project_annotations}
+    example_inputs = [
+        (
+            f"{image_id}:{hashlib.sha1(repr(boxes).encode()).hexdigest()[:12]}",
+            get_image_path(stored_names[image_id]),
+            boxes,
+        )
+        for image_id, boxes in examples
+    ]
+    table = [
+        (class_names[cid], {"class_id": cid, "name": class_names[cid]})
+        for cid in example_labels
+    ]
+    output = detector.detect_examples(
+        image_path,
+        example_inputs,
+        example_labels,
+        [class_names[cid] for cid in example_labels],
+        confidence,
+    )
+    return (
+        output,
+        to_label_predictions(output["predictions"], table),
+        f"{detector.name}/examples",
+    )
+
 
 ai_col1, ai_col2 = st.columns([3, 1], vertical_alignment="bottom")
 
@@ -487,27 +615,22 @@ with ai_col1:
         max_value=0.95,
         value=0.25,
         step=0.05,
-        key="ai_confidence"
+        key="ai_confidence",
+        help="Lower it if objects are missed, raise it if there are too many wrong boxes.",
     )
 
 with ai_col2:
     run_ai = st.button(
         "🤖 Suggest boxes with AI",
         use_container_width=True,
-        disabled=manual_session,
+        disabled=manual_session or not ai_ready,
         help="Switched off during a manual timed session." if manual_session else None,
     )
 
 if run_ai:
     try:
-        with st.spinner("Running YOLO object detection..."):
-            ai_output = detect_image(
-                image_path=image_path,
-                model=get_detector(),
-                confidence=ai_confidence,
-                # One suggestion per object, even if classes disagree.
-                agnostic_nms=True
-            )
+        with st.spinner("Looking for objects..."):
+            ai_output, ai_predictions, ai_model_name = run_ai_detection(ai_confidence)
 
         stored_size = (selected_record["width"], selected_record["height"])
         model_size = (ai_output["image_width"], ai_output["image_height"])
@@ -529,10 +652,10 @@ if run_ai:
 
             # A new run replaces earlier, unreviewed suggestions.
             new_suggestions, skipped = predictions_to_drafts(
-                ai_output["predictions"],
+                ai_predictions,
                 image_width=stored_size[0],
                 image_height=stored_size[1],
-                model_name=MODEL_NAME,
+                model_name=ai_model_name,
                 existing_boxes=saved_boxes + manual_drafts,
             )
 
@@ -543,7 +666,7 @@ if run_ai:
             st.session_state.canvas_revision += 1
 
             message = (
-                f"{MODEL_NAME} found {ai_output['count']} object(s) at "
+                f"{ai_model_name} found {ai_output['count']} object(s) at "
                 f"confidence ≥ {ai_confidence:.2f} on {ai_output['device']}. "
                 f"Added {len(new_suggestions)} suggestion(s)."
             )

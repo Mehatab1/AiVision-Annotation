@@ -29,13 +29,11 @@ RUN pip install --index-url ${TORCH_INDEX_URL} torch==2.9.0 torchvision==0.24.0
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Pretrained YOLO11n weights (COCO), verified against the file used in
-# reports/evaluation so the container runs exactly the evaluated model.
-ARG MODEL_URL=https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt
-ARG MODEL_SHA256=0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1
-RUN mkdir -p models \
-    && python -c "import urllib.request; urllib.request.urlretrieve('${MODEL_URL}', 'models/yolo11n.pt')" \
-    && echo "${MODEL_SHA256}  models/yolo11n.pt" | sha256sum -c -
+# Model files (about 340 MB): YOLO11n (COCO), YOLOE-26l for the
+# project's own labels and its text encoder. Each is checked against a
+# SHA-256 so the container runs exactly the evaluated models.
+COPY scripts/download_models.py scripts/download_models.py
+RUN python scripts/download_models.py
 
 COPY . .
 
