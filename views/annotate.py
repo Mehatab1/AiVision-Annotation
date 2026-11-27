@@ -501,6 +501,12 @@ AI_MODES = {
     "coco": "Everyday objects (COCO)",
 }
 
+# Starting confidence per mode. The open-vocabulary model gives low
+# scores on unfamiliar images: across the five test domains in
+# reports/evaluation/generalization the mean F1 was highest at 0.05.
+# 0.25 stays for the COCO model, as evaluated on COCO.
+DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
+
 ai_mode = st.radio(
     "AI suggests",
     options=list(AI_MODES),
@@ -611,11 +617,12 @@ ai_col1, ai_col2 = st.columns([3, 1], vertical_alignment="bottom")
 with ai_col1:
     ai_confidence = st.slider(
         "AI confidence threshold",
-        min_value=0.05,
+        min_value=0.01,
         max_value=0.95,
-        value=0.25,
-        step=0.05,
-        key="ai_confidence",
+        value=DEFAULT_CONFIDENCE[ai_mode],
+        step=0.01,
+        # One setting per mode: the modes score on different scales.
+        key=f"ai_confidence_{ai_mode}",
         help="Lower it if objects are missed, raise it if there are too many wrong boxes.",
     )
 

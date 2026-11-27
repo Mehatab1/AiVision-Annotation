@@ -1,6 +1,6 @@
 # Generalisation: AI suggestions on new image types and classes
 
-Generated 2026-11-27T23:54:07 UTC on NVIDIA RTX A6000. Each dataset is evaluated on its own validation/test images; example boxes come only from its training split.
+Generated 2026-11-27T23:57:40 UTC on NVIDIA RTX A6000. Each dataset is evaluated on its own validation/test images; example boxes come only from its training split.
 
 ## mAP@0.5
 

@@ -16,6 +16,7 @@ import csv
 import hashlib
 import json
 import platform
+import re
 import statistics
 import time
 
@@ -271,7 +272,9 @@ def draw_failures(images, images_dir, categories, point, false_positives, false_
             if item["image_id"] == image_id:
                 box(item, "#c62828", f"FP {categories[item['category_id']]} {item['score']:.2f} ({item['type']})")
 
-        file_name = f"{image_id}_{Path(image['file_name']).stem}.jpg"
+        # Plain characters only, so the Markdown image links in report.md work.
+        stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(image["file_name"]).stem)
+        file_name = f"{image_id}_{stem}.jpg"
         canvas.save(out_dir / file_name, quality=88)
         saved.append(file_name)
 

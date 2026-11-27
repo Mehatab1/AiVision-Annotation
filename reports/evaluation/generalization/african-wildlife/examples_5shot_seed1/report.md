@@ -1,6 +1,6 @@
 # Evaluation: African wildlife (african-wildlife)
 
-Model `yoloe-26l-seg.pt`, example boxes (5-shot, seed 1), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:50:11 UTC.
+Model `yoloe-26l-seg.pt`, example boxes (5-shot, seed 1), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:57:27 UTC.
 
 ## Headline numbers
 
@@ -14,7 +14,7 @@ Model `yoloe-26l-seg.pt`, example boxes (5-shot, seed 1), on 100 images with 163
 | F1 | 0.686 |
 | Mean IoU of correct boxes | 0.921 |
 | True / false positives, misses | 104 / 36 / 59 |
-| Inference time per image (median, incl. loading) | 12.8 ms |
+| Inference time per image (median, incl. loading) | 13.1 ms |
 
 mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at the app's default confidence of 0.25, i.e. what an annotator actually sees.
 

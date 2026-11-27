@@ -1,6 +1,6 @@
 # Evaluation: African wildlife (african-wildlife)
 
-Model `yolo11n.pt`, COCO detector (fixed classes), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:49:53 UTC.
+Model `yolo11n.pt`, COCO detector (fixed classes), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:57:09 UTC.
 
 ## Headline numbers
 
@@ -82,10 +82,10 @@ These dataset classes cannot be predicted (no matching model class, or no exampl
 
 Images with the most errors are in `failures/`. Green: correct, red: false positive, yellow: missed object.
 
-![19_1 (376).jpg](failures/19_1 (376).jpg)
-![64_3 (328).jpg](failures/64_3 (328).jpg)
-![11_1 (222).jpg](failures/11_1 (222).jpg)
-![83_4 (200).jpg](failures/83_4 (200).jpg)
+![19_1_376_.jpg](failures/19_1_376_.jpg)
+![64_3_328_.jpg](failures/64_3_328_.jpg)
+![11_1_222_.jpg](failures/11_1_222_.jpg)
+![83_4_200_.jpg](failures/83_4_200_.jpg)
 
 ## Reproduce
 

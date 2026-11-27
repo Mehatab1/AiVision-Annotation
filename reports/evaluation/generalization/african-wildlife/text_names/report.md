@@ -1,6 +1,6 @@
 # Evaluation: African wildlife (african-wildlife)
 
-Model `yoloe-26l-seg.pt`, text prompts (class names), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:49:56 UTC.
+Model `yoloe-26l-seg.pt`, text prompts (class names), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:57:12 UTC.
 
 ## Headline numbers
 
@@ -14,7 +14,7 @@ Model `yoloe-26l-seg.pt`, text prompts (class names), on 100 images with 163 lab
 | F1 | 0.742 |
 | Mean IoU of correct boxes | 0.892 |
 | True / false positives, misses | 121 / 42 / 42 |
-| Inference time per image (median, incl. loading) | 13.3 ms |
+| Inference time per image (median, incl. loading) | 13.4 ms |
 
 mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at the app's default confidence of 0.25, i.e. what an annotator actually sees.
 
@@ -79,10 +79,10 @@ Most confident false positives:
 
 Images with the most errors are in `failures/`. Green: correct, red: false positive, yellow: missed object.
 
-![19_1 (376).jpg](failures/19_1 (376).jpg)
-![55_3 (144).jpg](failures/55_3 (144).jpg)
-![64_3 (328).jpg](failures/64_3 (328).jpg)
-![11_1 (222).jpg](failures/11_1 (222).jpg)
+![19_1_376_.jpg](failures/19_1_376_.jpg)
+![55_3_144_.jpg](failures/55_3_144_.jpg)
+![64_3_328_.jpg](failures/64_3_328_.jpg)
+![11_1_222_.jpg](failures/11_1_222_.jpg)
 
 ## Reproduce
 

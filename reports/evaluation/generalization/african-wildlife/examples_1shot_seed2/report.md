@@ -1,6 +1,6 @@
 # Evaluation: African wildlife (african-wildlife)
 
-Model `yoloe-26l-seg.pt`, example boxes (1-shot, seed 2), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:50:05 UTC.
+Model `yoloe-26l-seg.pt`, example boxes (1-shot, seed 2), on 100 images with 163 labelled objects in 4 classes. Generated 2026-11-27T23:57:21 UTC.
 
 ## Headline numbers
 

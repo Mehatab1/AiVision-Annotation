@@ -1,6 +1,6 @@
 {
   "dataset": "African wildlife (african-wildlife)",
-  "created": "2026-11-27T23:49:56.264167+00:00",
+  "created": "2026-11-27T23:57:12.237221+00:00",
   "settings": {
     "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/african-wildlife/test/instances.json",
     "ground_truth_sha256": "55bd1d9ffcb556eade5f08c28124d50c8a8bb836152f25f9aafd5b2418aee6ab",
@@ -93,15 +93,15 @@
     }
   },
   "speed_ms_per_image": {
-    "median": 13.266473077237606,
-    "mean": 20.013042772659148
+    "median": 13.380082324147224,
+    "mean": 20.13728791151685
   },
   "predictions": 790,
   "predictions_of_classes_not_in_dataset": {},
   "failure_images": [
-    "19_1 (376).jpg",
-    "55_3 (144).jpg",
-    "64_3 (328).jpg",
-    "11_1 (222).jpg"
+    "19_1_376_.jpg",
+    "55_3_144_.jpg",
+    "64_3_328_.jpg",
+    "11_1_222_.jpg"
   ]
 }
