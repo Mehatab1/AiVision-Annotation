@@ -201,15 +201,32 @@ if classes:
             for item in class_images
         }
 
-        selected_class_image_id = st.selectbox(
-            "Choose an image from this class",
-            options=list(class_image_options.keys()),
-            format_func=lambda image_id: class_image_options[image_id],
-            key="class_gallery_image"
-        )
+        def open_class_image():
+            # Jump only when the user acts here. Assigning on every
+            # rerun overrode the gallery selection below, so other
+            # images (including new uploads) could not be opened.
+            st.session_state["selected_image_id"] = (
+                st.session_state["class_gallery_image"]
+            )
 
-        # Update the main gallery selection.
-        st.session_state["selected_image_id"] = selected_class_image_id
+        pick_col, open_col = st.columns([4, 1], vertical_alignment="bottom")
+
+        with pick_col:
+            st.selectbox(
+                "Choose an image from this class",
+                options=list(class_image_options.keys()),
+                format_func=lambda image_id: class_image_options[image_id],
+                key="class_gallery_image",
+                on_change=open_class_image
+            )
+
+        with open_col:
+            st.button(
+                "Open",
+                key="open_class_image",
+                on_click=open_class_image,
+                use_container_width=True
+            )
 
     else:
         st.info(
@@ -350,7 +367,9 @@ if run_ai:
             ai_output = detect_image(
                 image_path=image_path,
                 model=get_detector(),
-                confidence=ai_confidence
+                confidence=ai_confidence,
+                # One suggestion per object, even if classes disagree.
+                agnostic_nms=True
             )
 
         stored_size = (selected_record["width"], selected_record["height"])
@@ -778,7 +797,8 @@ if saved_annotations:
         hide_index=True
     )
 
-    if st.session_state.get("last_class_update_debug"):
+    # Show the confirmation once, right after the update.
+    if st.session_state.pop("last_class_update_debug", None):
         st.success("Annotation class updated successfully.")
 
     if classes:

@@ -35,13 +35,18 @@ def detect_image(
     image_path,
     model,
     confidence=0.25,
-    device=None
+    device=None,
+    agnostic_nms=False
 ):
     """
     Run YOLO object detection on one image.
 
     Returns image dimensions and structured predictions.
     Bounding-box coordinates are in original image pixels.
+
+    agnostic_nms=True merges overlapping boxes across classes, so one
+    object is not suggested twice (e.g. 'cat' and 'dog'). Keep the
+    default (per-class NMS) for evaluation, which is the standard setup.
     """
 
     image_path = Path(image_path)
@@ -58,6 +63,7 @@ def detect_image(
         source=str(image_path),
         conf=confidence,
         device=device,
+        agnostic_nms=agnostic_nms,
         save=False,
         verbose=False
     )
