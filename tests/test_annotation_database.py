@@ -59,11 +59,12 @@ def _insert_image(path):
         connection.execute(
             """
             INSERT INTO images (
-                image_id, original_name, stored_name, file_hash,
+                image_id, project_id, original_name, stored_name, file_hash,
                 mime_type, width, height, file_size,
                 annotation_status, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, (SELECT MIN(project_id) FROM projects),
+                    ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 image_id, "test.jpg", f"{image_id}.jpg", uuid.uuid4().hex,

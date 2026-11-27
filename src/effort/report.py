@@ -50,7 +50,7 @@ def headline(summary):
     return text + "."
 
 
-def render_report(sessions, summary, created=None):
+def render_report(sessions, summary, created=None, project_name=None):
     created = created or datetime.now(timezone.utc)
     modes = summary["modes"]
     comparison = summary["comparison"]
@@ -58,6 +58,8 @@ def render_report(sessions, summary, created=None):
 
     lines = [
         "# Effort: manual vs AI-assisted annotation",
+        "",
+        f"Project: **{project_name}**" if project_name else "Project: all projects",
         "",
         f"Generated {created.isoformat()[:19]} UTC from {len(sessions)} timed session(s).",
         "",
@@ -137,11 +139,13 @@ def render_report(sessions, summary, created=None):
     return "\n".join(lines)
 
 
-def write_effort_report(out_dir):
+def write_effort_report(out_dir, project_id=None, project_name=None):
+    """Write effort_report.md and sessions.csv. project_id None uses every project."""
+
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    sessions = list_sessions()
+    sessions = list_sessions(project_id=project_id)
     summary = summarize_sessions(sessions)
 
     with open(out_dir / "sessions.csv", "w", newline="") as file:
@@ -150,6 +154,6 @@ def write_effort_report(out_dir):
         writer.writerows(sessions)
 
     report_path = out_dir / "effort_report.md"
-    report_path.write_text(render_report(sessions, summary))
+    report_path.write_text(render_report(sessions, summary, project_name=project_name))
 
     return report_path, summary

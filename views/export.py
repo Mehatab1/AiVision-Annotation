@@ -4,11 +4,16 @@ import streamlit as st
 from config import EXPORT_DIR
 
 from src.export import EXPORT_SCOPES, count_export, export_dataset
+from src.project_context import current_project
 
 
-st.title("📦 Export")
+project = current_project()
+project_id = project["project_id"]
+
+st.title(f"📦 Export · {project['name']}")
 st.caption(
-    "Download annotations with their images in COCO JSON and YOLO format."
+    "Download this project's annotations with their images "
+    "in COCO JSON and YOLO format."
 )
 
 scope_labels = {
@@ -23,7 +28,7 @@ scope = st.radio(
     key="export_scope",
 )
 
-image_count, box_count = count_export(scope)
+image_count, box_count = count_export(scope, project_id)
 
 col1, col2 = st.columns(2)
 col1.metric("Images", image_count)
@@ -38,9 +43,11 @@ if image_count == 0:
 st.markdown(
     """
     The zip contains:
-    - `images/` with the image files (EXIF rotation applied)
+    - `images/` with the original image files (EXIF rotation applied;
+      TIFF and 16-bit images are kept as uploaded)
     - `annotations.coco.json` in COCO detection format
-    - `labels/`, `data.yaml` and `classes.txt` in YOLO format
+    - `labels/`, `data.yaml` and `classes.txt` in YOLO format, with every
+      label of this project in a fixed order
     - `README.txt` with counts and the meaning of each field
 
     Each COCO box keeps its origin in `attributes.source`
@@ -51,17 +58,18 @@ st.markdown(
 if st.button("Create export", type="primary", disabled=image_count == 0):
     try:
         with st.spinner("Writing export..."):
-            zip_path, summary = export_dataset(scope=scope)
+            zip_path, summary = export_dataset(scope=scope, project_id=project_id)
 
-        st.session_state["last_export"] = (str(zip_path), summary)
+        st.session_state["last_export"] = (project_id, str(zip_path), summary)
 
     except Exception as error:
         st.error(f"Export failed: {error}")
 
 last_export = st.session_state.get("last_export")
 
-if last_export:
-    zip_path, summary = last_export
+# Only show the download for the project it was made from.
+if last_export and last_export[0] == project_id:
+    _, zip_path, summary = last_export
 
     st.success(
         f"Exported {summary['images']} image(s) and "
@@ -70,7 +78,7 @@ if last_export:
 
     st.dataframe(
         [
-            {"Class": name, "Boxes": count}
+            {"Label": name, "Boxes": count}
             for name, count in summary["by_class"].items()
         ],
         hide_index=True,

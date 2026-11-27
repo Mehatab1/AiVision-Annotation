@@ -5,7 +5,12 @@ import uuid
 
 from datetime import datetime, timezone
 
-from src.storage import get_connection
+from src.storage import (
+    PROJECTS_TABLE,
+    ensure_default_project,
+    get_connection,
+    rebuild_table,
+)
 
 
 # Where a saved box came from:
@@ -17,18 +22,71 @@ ANNOTATION_SOURCES = ("manual", "ai", "ai_corrected")
 # Coordinate changes smaller than this (in pixels) are ignored.
 COORDINATE_TOLERANCE = 0.01
 
+# Labels ("classes") belong to one project. Names are unique within a
+# project, ignoring case. prompt is an optional description the AI can
+# search for, e.g. "red blood cell" for a label "RBC".
+CLASSES_TABLE = """
+    CREATE TABLE {name} (
+        class_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        project_id INTEGER NOT NULL
+            REFERENCES projects(project_id) ON DELETE CASCADE,
+        name TEXT NOT NULL COLLATE NOCASE,
+        prompt TEXT,
+        created_at TEXT NOT NULL,
+        UNIQUE (project_id, name)
+    )
+"""
+
+
+def _table_exists(connection, table):
+    return connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)
+    ).fetchone() is not None
+
+
+def _migrate_classes_to_projects(connection):
+    """
+    Labels from before projects existed move into the default project.
+    Their class_id stays the same, so saved boxes keep their label.
+    """
+
+    def needs_migration(connection):
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(annotation_classes)")
+        }
+        return "project_id" not in columns
+
+    if not needs_migration(connection):
+        return
+
+    default_project = ensure_default_project(connection)
+
+    rebuild_table(
+        connection,
+        "annotation_classes",
+        CLASSES_TABLE,
+        "INSERT INTO {new} (class_id, project_id, name, prompt, created_at) "
+        f"SELECT class_id, {int(default_project)}, name, NULL, created_at FROM {{old}}",
+        still_needed=needs_migration,
+    )
+
 
 def initialize_annotation_tables():
-    """Create annotation and class tables."""
+    """Create annotation and label tables, migrating older databases."""
 
     with get_connection() as connection:
 
+        connection.execute(PROJECTS_TABLE)
+
+        if _table_exists(connection, "annotation_classes"):
+            _migrate_classes_to_projects(connection)
+        else:
+            connection.execute(CLASSES_TABLE.format(name="annotation_classes"))
+
         connection.execute("""
-            CREATE TABLE IF NOT EXISTS annotation_classes (
-                class_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL COLLATE NOCASE UNIQUE,
-                created_at TEXT NOT NULL
-            )
+            CREATE INDEX IF NOT EXISTS idx_classes_project
+            ON annotation_classes(project_id)
         """)
 
         connection.execute("""
@@ -93,21 +151,46 @@ def _add_missing_annotation_columns(connection):
             )
 
 
-def add_class(name):
-    """Add a new annotation class."""
+def _project_or_default(connection, project_id):
+    if project_id is None:
+        return ensure_default_project(connection)
+
+    found = connection.execute(
+        "SELECT 1 FROM projects WHERE project_id = ?", (project_id,)
+    ).fetchone()
+
+    if found is None:
+        raise ValueError("Project not found.")
+
+    return project_id
+
+
+def _clean_prompt(prompt):
+    if prompt is None:
+        return None
+
+    return " ".join(str(prompt).split()) or None
+
+
+def add_class(name, project_id=None, prompt=None):
+    """Add a label to a project (the default project if None)."""
 
     name = name.strip()
 
     if not name:
-        raise ValueError("Class name cannot be empty.")
+        raise ValueError("Label name cannot be empty.")
 
     with get_connection() as connection:
+        project_id = _project_or_default(connection, project_id)
+
         try:
             cursor = connection.execute("""
-                INSERT INTO annotation_classes (name, created_at)
-                VALUES (?, ?)
+                INSERT INTO annotation_classes (project_id, name, prompt, created_at)
+                VALUES (?, ?, ?, ?)
             """, (
+                project_id,
                 name,
+                _clean_prompt(prompt),
                 datetime.now(timezone.utc).isoformat()
             ))
 
@@ -116,60 +199,121 @@ def add_class(name):
 
         except sqlite3.IntegrityError:
             raise ValueError(
-                f"Class '{name}' already exists."
+                f"Label '{name}' already exists in this project."
             )
 
 
-def get_or_create_class(name):
-    """
-    Return the class_id for a class name, creating the class if needed.
+def _find_class(name, project_id):
+    with get_connection() as connection:
+        project_id = _project_or_default(connection, project_id)
 
-    Matching is case-insensitive, so a YOLO label 'dog' reuses an
-    existing class 'Dog' instead of creating a duplicate.
+        row = connection.execute(
+            "SELECT class_id FROM annotation_classes "
+            "WHERE project_id = ? AND name = ?",
+            (project_id, name)
+        ).fetchone()
+
+    return row["class_id"] if row else None
+
+
+def get_or_create_class(name, project_id=None):
+    """
+    Return the class_id for a label name in a project, creating the
+    label if needed.
+
+    Matching is case-insensitive, so 'dog' reuses an existing label
+    'Dog' instead of creating a duplicate.
     """
 
     name = name.strip()
 
     if not name:
-        raise ValueError("Class name cannot be empty.")
+        raise ValueError("Label name cannot be empty.")
 
-    with get_connection() as connection:
-        row = connection.execute(
-            "SELECT class_id FROM annotation_classes WHERE name = ?",
-            (name,)
-        ).fetchone()
+    class_id = _find_class(name, project_id)
 
-    if row is not None:
-        return row["class_id"]
+    if class_id is not None:
+        return class_id
 
     try:
-        return add_class(name)
+        return add_class(name, project_id)
 
     except ValueError:
-        # Another session created the same class in the meantime.
-        with get_connection() as connection:
-            row = connection.execute(
-                "SELECT class_id FROM annotation_classes WHERE name = ?",
-                (name,)
-            ).fetchone()
+        # Another session created the same label in the meantime.
+        class_id = _find_class(name, project_id)
 
-        if row is None:
+        if class_id is None:
             raise
 
-        return row["class_id"]
+        return class_id
 
 
-def get_classes():
-    """Return all annotation classes."""
+def get_classes(project_id=None):
+    """Labels of one project, by name. None lists every project's labels."""
+
+    query = """
+        SELECT class_id, project_id, name, prompt, created_at
+        FROM annotation_classes
+    """
+    parameters = ()
+
+    if project_id is not None:
+        query += " WHERE project_id = ?"
+        parameters = (project_id,)
+
+    with get_connection() as connection:
+        rows = connection.execute(
+            query + " ORDER BY name", parameters
+        ).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def count_class_usage(project_id):
+    """{class_id: number of saved boxes} for a project's labels."""
 
     with get_connection() as connection:
         rows = connection.execute("""
-            SELECT class_id, name, created_at
-            FROM annotation_classes
-            ORDER BY name
-        """).fetchall()
+            SELECT c.class_id, COUNT(a.annotation_id) AS boxes
+            FROM annotation_classes c
+            LEFT JOIN annotations a ON a.class_id = c.class_id
+            WHERE c.project_id = ?
+            GROUP BY c.class_id
+        """, (project_id,)).fetchall()
 
-    return [dict(row) for row in rows]
+    return {row["class_id"]: row["boxes"] for row in rows}
+
+
+def update_class(class_id, name=None, prompt=None):
+    """Rename a label and/or change its AI prompt. Boxes keep the label."""
+
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT name, prompt FROM annotation_classes WHERE class_id = ?",
+            (class_id,)
+        ).fetchone()
+
+        if row is None:
+            raise ValueError("Label not found.")
+
+        new_name = row["name"] if name is None else name.strip()
+
+        if not new_name:
+            raise ValueError("Label name cannot be empty.")
+
+        new_prompt = row["prompt"] if prompt is None else _clean_prompt(prompt)
+
+        try:
+            connection.execute(
+                "UPDATE annotation_classes SET name = ?, prompt = ? WHERE class_id = ?",
+                (new_name, new_prompt, class_id)
+            )
+            connection.commit()
+
+        except sqlite3.IntegrityError:
+            raise ValueError(
+                f"Label '{new_name}' already exists in this project."
+            )
 
 
 def delete_class(class_id):
@@ -185,7 +329,7 @@ def delete_class(class_id):
 
         except sqlite3.IntegrityError:
             raise ValueError(
-                "This class is being used by existing annotations."
+                "This label is used by saved boxes. Delete or relabel them first."
             )
 
 
@@ -212,6 +356,23 @@ def _validate_provenance(source, confidence, model_name):
         model_name = str(model_name).strip() or None
 
     return source, confidence, model_name
+
+
+def _validate_class_for_image(image_id, class_id):
+    """A box can only use a label from its image's project."""
+
+    with get_connection() as connection:
+        row = connection.execute("""
+            SELECT i.project_id AS image_project, c.project_id AS class_project
+            FROM images i, annotation_classes c
+            WHERE i.image_id = ? AND c.class_id = ?
+        """, (image_id, class_id)).fetchone()
+
+    if row is None:
+        raise ValueError("Image or label not found.")
+
+    if row["image_project"] != row["class_project"]:
+        raise ValueError("This label belongs to a different project.")
 
 
 def _validate_box(image_id, x_min, y_min, x_max, y_max):
@@ -271,6 +432,8 @@ def create_annotation(
     source, confidence, model_name = _validate_provenance(
         source, confidence, model_name
     )
+
+    _validate_class_for_image(image_id, class_id)
 
     annotation_id = str(uuid.uuid4())
     timestamp = datetime.now(timezone.utc).isoformat()
@@ -378,6 +541,9 @@ def update_annotation(
     )
 
     class_changed = int(class_id) != int(row["class_id"])
+
+    if class_changed:
+        _validate_class_for_image(image_id, class_id)
 
     source = row["source"]
 

@@ -11,12 +11,14 @@ EXPORT_DIR = DATA_DIR / "exports"
 DATABASE_DIR = PROJECT_DIR / "database"
 DATABASE_PATH = DATABASE_DIR / "annotations.db"
 
-ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+ALLOWED_EXTENSIONS = {
+    ".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff", ".bmp",
+}
 MAX_UPLOAD_MB = 20
 THUMBNAIL_SIZE = (480, 320)
 
 APP_TITLE = "AI Image Annotation Platform"
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.0"
 
 for directory in [
     UPLOAD_DIR,

@@ -1,8 +1,9 @@
 
 import streamlit as st
 
-from config import MAX_UPLOAD_MB
+from config import ALLOWED_EXTENSIONS, MAX_UPLOAD_MB
 
+from src.project_context import current_project
 from src.storage import (
     save_uploaded_image,
     get_all_images,
@@ -12,17 +13,23 @@ from src.storage import (
 
 # Page setup, database initialisation and navigation live in app.py.
 
+UPLOAD_TYPES = sorted(extension.lstrip(".") for extension in ALLOWED_EXTENSIONS)
+
+project = current_project()
+project_id = project["project_id"]
+
 # -------------------------------------------------
 # Dashboard
 # -------------------------------------------------
 
-st.title("AI Image Annotation Platform")
+st.title(f"🖼️ {project['name']}")
 
 st.caption(
-    "Manage image datasets and prepare them for AI-assisted annotation."
+    project["description"]
+    or "Images in this project. Switch project in the sidebar."
 )
 
-images = get_all_images()
+images = get_all_images(project_id)
 
 total_images = len(images)
 
@@ -62,10 +69,14 @@ st.divider()
 st.subheader("Upload Images")
 
 uploaded_files = st.file_uploader(
-    "Select images to add to your dataset",
-    type=["jpg", "jpeg", "png", "webp"],
+    f"Select images to add to {project['name']}",
+    type=UPLOAD_TYPES,
     accept_multiple_files=True,
-    help=f"Maximum size: {MAX_UPLOAD_MB} MB per image.",
+    help=(
+        f"JPEG, PNG, WebP, TIFF or BMP, up to {MAX_UPLOAD_MB} MB each. "
+        "Greyscale, 16-bit and transparent images work; multi-page TIFFs "
+        "use the first page."
+    ),
 )
 
 if st.button(
@@ -87,6 +98,7 @@ if st.button(
             record, created = save_uploaded_image(
                 uploaded_file.name,
                 uploaded_file.getvalue(),
+                project_id,
             )
 
             if created:
@@ -104,20 +116,18 @@ if st.button(
             (index + 1) / len(uploaded_files)
         )
 
-    if successful:
-        st.success(
-            f"Successfully imported {successful} image(s)."
-        )
-
-    if duplicates:
-        st.info(
-            f"Skipped {duplicates} duplicate image(s)."
-        )
-
-    for error in errors:
-        st.error(error)
+    # Keep the results visible after the rerun that refreshes the gallery.
+    st.session_state.import_messages = (
+        [("success", f"Imported {successful} image(s).")] if successful else []
+    ) + (
+        [("info", f"Skipped {duplicates} image(s) already in this project.")]
+        if duplicates else []
+    ) + [("error", error) for error in errors]
 
     st.rerun()
+
+for level, text in st.session_state.pop("import_messages", []):
+    getattr(st, level)(text)
 
 # -------------------------------------------------
 # Dataset gallery
@@ -137,7 +147,7 @@ status_filter = st.selectbox(
     ["All", "Pending", "In Progress", "Completed"],
 )
 
-images = get_all_images()
+images = get_all_images(project_id)
 
 filtered_images = [
     image for image in images

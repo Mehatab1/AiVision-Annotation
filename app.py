@@ -15,6 +15,7 @@ from src.annotation.database import (
     sync_all_annotation_statuses,
 )
 from src.effort import initialize_session_table
+from src.project_context import project_picker
 
 
 st.set_page_config(
@@ -31,13 +32,18 @@ initialize_session_table()
 sync_all_annotation_statuses()
 
 pages = [
-    st.Page("views/dashboard.py", title="Dataset", icon="🖼️", default=True),
+    st.Page("views/projects.py", title="Projects", icon="📁", default=True),
+    st.Page("views/dashboard.py", title="Dataset", icon="🖼️"),
     st.Page("views/annotate.py", title="Annotate", icon="✏️"),
     st.Page("views/export.py", title="Export", icon="📦"),
     st.Page("views/effort.py", title="Effort", icon="⏱"),
 ]
 
+navigation = st.navigation(pages)
+
+project_picker()
+
 with st.sidebar:
     st.caption(f"VisionLab · AI-assisted annotation · v{APP_VERSION}")
 
-st.navigation(pages).run()
+navigation.run()

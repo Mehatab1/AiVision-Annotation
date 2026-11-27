@@ -3,10 +3,18 @@ import streamlit as st
 
 from src.effort import list_sessions, summarize_sessions
 from src.effort.report import MODE_LABELS, SESSION_FIELDS, headline, write_effort_report
+from src.project_context import current_project
+from src.projects import project_slug
 
 
-st.title("⏱ Effort")
-st.caption("How much time AI suggestions save, measured with timed annotation sessions.")
+project = current_project()
+project_id = project["project_id"]
+
+st.title(f"⏱ Effort · {project['name']}")
+st.caption(
+    "How much time AI suggestions save on this project's images, "
+    "measured with timed annotation sessions."
+)
 
 with st.expander("How to run the comparison", expanded=False):
     st.markdown(
@@ -25,10 +33,13 @@ with st.expander("How to run the comparison", expanded=False):
         """
     )
 
-sessions = list_sessions()
+sessions = list_sessions(project_id=project_id)
 
 if not sessions:
-    st.info("No finished timed sessions yet. Start one on the Annotate page.")
+    st.info(
+        "No finished timed sessions in this project yet. "
+        "Start one on the Annotate page."
+    )
     st.stop()
 
 summary = summarize_sessions(sessions)
@@ -83,5 +94,9 @@ st.dataframe(
 )
 
 if st.button("Write report", type="primary"):
-    report_path, _ = write_effort_report("reports/effort")
+    report_path, _ = write_effort_report(
+        f"reports/effort/{project_slug(project['name'])}",
+        project_id=project_id,
+        project_name=project["name"],
+    )
     st.success(f"Wrote {report_path} and sessions.csv")

@@ -4,6 +4,8 @@ from pathlib import Path
 import torch
 from ultralytics import YOLO
 
+from src.imaging import detector_input
+
 
 PROJECT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_MODEL_PATH = PROJECT_DIR / "models" / "yolo11n.pt"
@@ -59,8 +61,10 @@ def detect_image(
     if device is None:
         device = "cuda:0" if torch.cuda.is_available() else "cpu"
 
+    # TIFF, 16-bit, transparent and multi-page images are converted to
+    # the same 8-bit RGB picture the user sees; other files go in as is.
     results = model.predict(
-        source=str(image_path),
+        source=detector_input(image_path),
         conf=confidence,
         device=device,
         agnostic_nms=agnostic_nms,

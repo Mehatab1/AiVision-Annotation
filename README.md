@@ -1,7 +1,8 @@
 # VisionLab: AI-assisted image annotation
 
-A web application for drawing bounding boxes on images, with a YOLO11n
-object detector that suggests boxes you can accept, correct or reject.
+A general-purpose web application for drawing bounding boxes on any
+kind of image, organised in projects with their own labels, with an AI
+detector that suggests boxes you can accept, correct or reject.
 Annotations are stored in SQLite and exported as COCO JSON and YOLO
 labels together with the images. The project also includes a
 reproducible evaluation of the model (mAP, IoU, precision, recall) and
@@ -11,8 +12,9 @@ Built for the *AI Vision* course project at SRH University Heidelberg.
 
 ## Features
 
-- **Dataset**: upload JPG, PNG or WebP images (duplicates detected by SHA-256), gallery with status filter.
-- **Annotate**: draw, move, resize and delete boxes; manage classes; browse images by class.
+- **Projects**: one project per dataset or task (street scenes, cells, products, documents …), each with its own images, labels, exports and timed sessions. No labels are built in; you define them per project.
+- **Dataset**: upload JPEG, PNG, WebP, TIFF or BMP images, including greyscale, 16-bit and transparent ones (duplicates detected by SHA-256 within a project), gallery with status filter.
+- **Annotate**: draw, move, resize and delete boxes; add labels; browse images by label.
 - **AI suggestions**: YOLO11n runs on the current image; suggestions appear as dashed amber boxes. Accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`.
 - **Status tracking**: images are *Pending*, *In Progress* or *Completed*.
 - **Export**: one zip with images, COCO JSON and YOLO labels (`data.yaml`, `labels/*.txt`).
@@ -78,24 +80,37 @@ Anyone with that URL can open the app, so stop the tunnel when you are done.
 
 ## Using the app
 
-1. **Dataset**: upload images. Each card has **Annotate** to open it in the workspace.
-2. **Annotate**:
-   - Add classes in the sidebar.
+1. **Projects**: create a project and type its labels, one per line. The sidebar picker switches project; every page works on the current one. Labels can be added, renamed (saved boxes follow) or deleted when unused.
+2. **Dataset**: upload images. Each card has **Annotate** to open it in the workspace.
+3. **Annotate**:
+   - Add more labels in the sidebar if needed.
    - Draw boxes by dragging on the image, or click **🤖 Suggest boxes with AI**. The confidence slider controls how many suggestions appear.
-   - Review each suggestion under *New Annotations*: **Accept**, **Reject**, or move/resize it on the canvas and change its class before accepting. A class the model proposes that you do not have yet (shown as *(new class)*) is created only when you accept it.
+   - Review each suggestion under *New Annotations*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
    - **Save All New Annotations** saves every remaining box.
    - **Mark image as completed** when every object has a box.
-3. **Export**: choose *Completed images only* or *All annotated images* and download the zip.
-4. **Effort**: see the timed-session comparison (below).
+4. **Export**: choose *Completed images only* or *All annotated images* and download the current project's zip.
+5. **Effort**: see the timed-session comparison for the current project (below).
+
+Databases from before projects existed are migrated on start: all images
+and labels move into a *Default project*, which can be renamed.
+
+### Image types
+
+Uploads are stored unchanged and exported unchanged. For the canvas and
+the AI, TIFF, 16-bit, greyscale and transparent images get an 8-bit RGB
+copy: high bit depth images are contrast-stretched between the 0.5th and
+99.5th percentile (so a 12-bit scan is not shown almost black), and
+transparent areas are shown on white. Multi-page TIFFs use the first
+page. DICOM (`.dcm`) is not supported; convert to TIFF or PNG first.
 
 ## Dataset export format
 
 ```
-visionlab_<scope>_<timestamp>/
-    images/                 image files (EXIF rotation applied)
+visionlab_<project>_<scope>_<timestamp>/
+    images/                 original image files (EXIF rotation applied)
     annotations.coco.json   COCO detection: bbox = [x, y, width, height] in pixels
     labels/<image>.txt      YOLO: "class cx cy w h", normalised to 0-1
-    data.yaml, classes.txt  YOLO dataset config (no train/val split)
+    data.yaml, classes.txt  YOLO dataset config, every project label (no train/val split)
     README.txt              counts and field meanings
 ```
 
@@ -103,7 +118,8 @@ Each COCO annotation carries `attributes.source` (`manual`, `ai`,
 `ai_corrected`), `attributes.confidence` and `attributes.model_name`.
 Standard COCO tools ignore these extra fields.
 
-From the command line: `python scripts/export_dataset.py --scope completed`.
+From the command line: `python scripts/export_dataset.py --project "<name>" --scope completed`
+(`--list` shows the projects; `--project` can be left out when there is only one).
 
 ## Model evaluation
 
@@ -141,9 +157,11 @@ Your own annotations can be evaluated the same way from an export:
 On the **Annotate** page, open a *Pending* image and use **⏱ Timed session**:
 choose *Manual* (AI button disabled) or *AI-assisted*, click **Start timed
 session**, annotate, then **Mark image as completed** to stop the clock.
-Alternate the modes and record at least 5 images each. The **Effort** page,
-or `python scripts/effort_report.py`, compares seconds per box between the
-modes with a 95% bootstrap interval and writes `reports/effort/`.
+Alternate the modes and record at least 5 images each. The **Effort** page
+compares seconds per box between the modes for the current project, with a
+95% bootstrap interval, and writes `reports/effort/<project>/`.
+`python scripts/effort_report.py --project "<name>"` does the same from the
+command line (without `--project` it pools all projects).
 
 ## Tests
 
@@ -151,17 +169,22 @@ modes with a 95% bootstrap interval and writes `reports/effort/`.
 pytest
 ```
 
-64 tests cover the database and its migration, AI suggestion handling,
-export formats (including loading the COCO file with pycocotools), the
-metrics (checked against pycocotools to 1e-6), the evaluation pipeline
-and the effort statistics.
+The tests cover the database and its migrations (including moving a
+single-project database into projects), per-project labels, image types
+(TIFF, BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation),
+AI suggestion handling, export formats (including loading the COCO file
+with pycocotools), the metrics (checked against pycocotools to 1e-6), the
+evaluation pipeline and the effort statistics.
 
 ## Project structure
 
 ```
 app.py                      entry point: page setup and navigation
-views/                      Streamlit pages: dashboard, annotate, export, effort
-src/storage.py              image upload, validation, thumbnails, images table
+views/                      Streamlit pages: projects, dataset, annotate, export, effort
+src/projects.py             projects and their label sets
+src/project_context.py      sidebar project picker shared by the pages
+src/storage.py              image upload, validation, thumbnails, projects and images tables
+src/imaging.py              8-bit RGB copies of TIFF / 16-bit / transparent images
 src/annotation/             annotation tables, canvas component, AI suggestion logic
 src/ai_detection/           YOLO loading and inference
 src/export/                 COCO / YOLO export

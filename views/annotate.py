@@ -1,11 +1,8 @@
-from src.annotation.database import get_images_for_class
-
 import streamlit as st
 import hashlib
 from datetime import datetime, timezone
-from io import BytesIO
 
-from PIL import Image
+from config import ALLOWED_EXTENSIONS
 
 from src.storage import (
     initialize_database,
@@ -13,6 +10,9 @@ from src.storage import (
     get_all_images,
     get_image_path,
 )
+
+from src.imaging import display_bytes
+from src.project_context import current_project
 
 from src.annotation.database import (
     initialize_annotation_tables,
@@ -57,6 +57,16 @@ def get_detector():
     return load_model()
 
 
+@st.cache_data(max_entries=16, show_spinner=False)
+def get_display_image(path, mime_type, modified):
+    """
+    Bytes the browser can show. TIFF, 16-bit and transparent images are
+    converted once and cached; 'modified' refreshes the cache if the
+    file changes.
+    """
+    return display_bytes(path, mime_type)
+
+
 # ==================================================
 # 1. INITIALIZATION
 # ==================================================
@@ -65,7 +75,10 @@ def get_detector():
 initialize_database()
 initialize_annotation_tables()
 
-st.title("✏️ Annotate")
+project = current_project()
+project_id = project["project_id"]
+
+st.title(f"✏️ Annotate · {project['name']}")
 st.caption(
     "Draw boxes yourself or let the AI suggest them, "
     "then review, correct and save."
@@ -73,35 +86,33 @@ st.caption(
 
 
 # ==================================================
-# 2. CLASS MANAGEMENT
+# 2. LABELS OF THIS PROJECT
 # ==================================================
 
-st.sidebar.header("Annotation Classes")
+st.sidebar.header("Labels")
 
-with st.sidebar.form("add_class_form"):
+with st.sidebar.form("add_class_form", clear_on_submit=True):
     new_class_name = st.text_input(
-        "New class name",
-        placeholder="e.g. Person, Car, Dog"
+        "New label",
+        placeholder="Any name, e.g. Pothole, Platelet, Invoice total"
     )
-    add_class_button = st.form_submit_button("Add Class")
+    add_class_button = st.form_submit_button("Add label")
 
     if add_class_button:
         try:
-            add_class(new_class_name)
-            st.sidebar.success("Class added successfully.")
+            add_class(new_class_name, project_id)
             st.rerun()
         except ValueError as error:
             st.sidebar.error(str(error))
 
-classes = get_classes()
+classes = get_classes(project_id)
 class_names = {item["class_id"]: item["name"] for item in classes}
 
 if classes:
-    st.sidebar.subheader("Available Classes")
-    for item in classes:
-        st.sidebar.write(f"• {item['name']} (ID: {item['class_id']})")
+    st.sidebar.markdown("\n".join(f"- {item['name']}" for item in classes))
+    st.sidebar.caption("Rename or remove labels on the Projects page.")
 else:
-    st.sidebar.info("Add an annotation class to get started.")
+    st.sidebar.info("Add a label to get started.")
 
 
 # ==================================================
@@ -112,7 +123,7 @@ st.subheader("Upload New Image")
 
 uploaded_file = st.file_uploader(
     "Choose an image",
-    type=["jpg", "jpeg", "png", "webp"],
+    type=sorted(extension.lstrip(".") for extension in ALLOWED_EXTENSIONS),
     key="gallery_image_uploader"
 )
 
@@ -121,8 +132,10 @@ if uploaded_file is not None:
     try:
         uploaded_bytes = uploaded_file.getvalue()
 
-        # Identify this upload so it is processed only once.
-        upload_hash = hashlib.sha256(uploaded_bytes).hexdigest()
+        # Identify this upload so it is processed only once per project.
+        upload_hash = (
+            project_id, hashlib.sha256(uploaded_bytes).hexdigest()
+        )
 
         last_processed_hash = st.session_state.get(
             "last_processed_upload_hash"
@@ -132,7 +145,8 @@ if uploaded_file is not None:
 
             record, created = save_uploaded_image(
                 uploaded_file.name,
-                uploaded_bytes
+                uploaded_bytes,
+                project_id
             )
 
             # Remember the upload after successful processing.
@@ -142,9 +156,9 @@ if uploaded_file is not None:
             st.session_state["selected_image_id"] = record["image_id"]
 
             if created:
-                st.success("Image uploaded and added to the gallery.")
+                st.success("Image uploaded and added to this project.")
             else:
-                st.info("This image already exists in your gallery.")
+                st.info("This image is already in this project.")
 
     except Exception as error:
         st.error(f"Image upload failed: {error}")
@@ -155,10 +169,10 @@ if uploaded_file is not None:
 st.divider()
 st.subheader("🖼️ Image Gallery")
 
-all_images = get_all_images()
+all_images = get_all_images(project_id)
 
 if not all_images:
-    st.info("Your gallery is empty. Upload an image to begin.")
+    st.info("This project has no images yet. Upload one to begin.")
     st.stop()
 
 image_records = [dict(record) for record in all_images]
@@ -187,7 +201,7 @@ def image_label(image_id):
 # 4A. CLASS-BASED IMAGE BROWSER
 # ==================================================
 
-st.subheader("Browse Images by Class")
+st.subheader("Browse Images by Label")
 
 if classes:
 
@@ -197,7 +211,7 @@ if classes:
     }
 
     selected_class_id = st.selectbox(
-        "Select annotation class",
+        "Label",
         options=list(class_options.keys()),
         format_func=lambda cid: class_options[cid],
         key="class_gallery_filter"
@@ -208,8 +222,8 @@ if classes:
     if class_images:
 
         st.caption(
-            f"{len(class_images)} image(s) found "
-            f"for class: {class_options[selected_class_id]}"
+            f"{len(class_images)} image(s) with "
+            f"{class_options[selected_class_id]}"
         )
 
         class_image_options = {
@@ -229,7 +243,7 @@ if classes:
 
         with pick_col:
             st.selectbox(
-                "Choose an image from this class",
+                "Image",
                 options=list(class_image_options.keys()),
                 format_func=lambda image_id: class_image_options[image_id],
                 key="class_gallery_image",
@@ -246,8 +260,8 @@ if classes:
 
     else:
         st.info(
-            f"No images found for class "
-            f"'{class_options[selected_class_id]}'."
+            f"No saved boxes with "
+            f"'{class_options[selected_class_id]}' yet."
         )
 
 st.divider()
@@ -272,14 +286,21 @@ if not image_path.exists():
     st.error(f"Image file not found: {image_path}")
     st.stop()
 
-image_bytes = image_path.read_bytes()
-image = Image.open(BytesIO(image_bytes))
-image_width, image_height = image.size
+# Stored width and height are for the upright image, which is what
+# the canvas and the AI work on.
+image_width = selected_record["width"]
+image_height = selected_record["height"]
+
+image_bytes, display_mime = get_display_image(
+    str(image_path),
+    selected_record["mime_type"],
+    image_path.stat().st_mtime,
+)
 
 st.markdown(f"### Currently selected: {selected_record['original_name']}")
 
 col1, col2, col3, col4, col5 = st.columns(5)
-col1.metric("Gallery images", len(image_records))
+col1.metric("Images in project", len(image_records))
 col2.metric("Image width", f"{image_width} px")
 col3.metric("Image height", f"{image_height} px")
 col4.metric("File size", f"{selected_record['file_size'] / 1024:.1f} KB")
@@ -383,7 +404,7 @@ with st.expander("⏱ Timed session (effort study)", expanded=open_session is no
 manual_session = bool(open_session and open_session["mode"] == "manual")
 
 st.image(
-    image,
+    image_bytes,
     caption=selected_record["original_name"],
     use_container_width=True
 )
@@ -562,7 +583,7 @@ display_boxes = saved_boxes + st.session_state.canvas_boxes
 
 result = annotation_canvas(
     image_bytes=image_bytes,
-    mime_type=selected_record["mime_type"],
+    mime_type=display_mime,
     boxes=display_boxes,
     key=canvas_key
 )
@@ -694,7 +715,7 @@ def default_option_index(box, options):
 
 def option_label(option):
     if isinstance(option, str):
-        return f"{option[4:]} (new class)"
+        return f"{option[4:]} (new label)"
 
     return class_names[option]
 
@@ -731,7 +752,7 @@ def save_draft(box, option):
     chosen_name = option_class_name(option)
 
     if isinstance(option, str):
-        class_id = get_or_create_class(chosen_name)
+        class_id = get_or_create_class(chosen_name, project_id)
     else:
         class_id = int(option)
 
@@ -790,14 +811,14 @@ if draft_boxes:
         with col1:
             if options:
                 selected_classes[index] = st.selectbox(
-                    "Assign class",
+                    "Label",
                     options=options,
                     index=default_option_index(box, options),
                     format_func=option_label,
                     key=draft_widget_key("class", box, index)
                 )
             else:
-                st.warning("Add a class in the sidebar before saving this box.")
+                st.warning("Add a label in the sidebar before saving this box.")
 
             caption = (
                 f"X: {box['x_min']:.1f} – {box['x_max']:.1f} | "
@@ -903,7 +924,7 @@ if saved_annotations:
     st.dataframe(
         [
             {
-                "Class": item["class_name"],
+                "Label": item["class_name"],
                 "X Min": item["x_min"],
                 "Y Min": item["y_min"],
                 "X Max": item["x_max"],
@@ -918,10 +939,10 @@ if saved_annotations:
 
     # Show the confirmation once, right after the update.
     if st.session_state.pop("last_class_update_debug", None):
-        st.success("Annotation class updated successfully.")
+        st.success("Label updated.")
 
     if classes:
-        st.markdown("**Change an annotation's class**")
+        st.markdown("**Change a box's label**")
 
         for item in saved_annotations:
             st.write(
@@ -946,7 +967,7 @@ if saved_annotations:
                     )
 
                     new_class_id = st.selectbox(
-                        "Class",
+                        "Label",
                         options=class_id_options,
                         index=current_index,
                         format_func=lambda cid: class_names[cid],
@@ -954,7 +975,7 @@ if saved_annotations:
                     )
 
                 with col2:
-                    submitted = st.form_submit_button("Update class")
+                    submitted = st.form_submit_button("Update label")
 
                 if submitted:
                     try:
@@ -1001,7 +1022,7 @@ if saved_annotations:
                         st.rerun()
 
                     except Exception as error:
-                        st.error(f"Class update failed: {error}")
+                        st.error(f"Label update failed: {error}")
 
             if st.button(
                 "Delete saved annotation",

@@ -28,7 +28,8 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from config import APP_VERSION, EXPORT_DIR
-from src.storage import get_connection, get_image_path
+from src.projects import get_project, project_slug
+from src.storage import ensure_default_project, get_connection, get_image_path
 
 
 # Which images go into an export, by annotation status.
@@ -46,8 +47,11 @@ EXIF_ORIENTATION = 0x0112
 # Reading the database
 # --------------------------------------------------
 
-def load_export_data(scope="completed"):
-    """Return (images, annotations, classes) for an export scope."""
+def load_export_data(scope="completed", project_id=None):
+    """
+    Return (images, annotations, classes) for one project and scope.
+    project_id None means the default project.
+    """
 
     if scope not in EXPORT_SCOPES:
         raise ValueError(f"Unknown export scope: {scope!r}")
@@ -56,14 +60,18 @@ def load_export_data(scope="completed"):
     status_marks = ",".join("?" * len(statuses))
 
     with get_connection() as connection:
+        if project_id is None:
+            project_id = ensure_default_project(connection)
+
         images = [
             dict(row) for row in connection.execute(f"""
                 SELECT image_id, original_name, stored_name,
                        width, height, annotation_status
                 FROM images
-                WHERE annotation_status IN ({status_marks})
+                WHERE project_id = ?
+                  AND annotation_status IN ({status_marks})
                 ORDER BY created_at, image_id
-            """, statuses)
+            """, (project_id, *statuses))
         ]
 
         annotations = []
@@ -81,21 +89,24 @@ def load_export_data(scope="completed"):
                 """, [image["image_id"] for image in images])
             ]
 
+        # Every label of the project, used or not, so class indices
+        # stay the same across exports of the same project.
         classes = [
             dict(row) for row in connection.execute("""
                 SELECT class_id, name
                 FROM annotation_classes
+                WHERE project_id = ?
                 ORDER BY class_id
-            """)
+            """, (project_id,))
         ]
 
     return images, annotations, classes
 
 
-def count_export(scope="completed"):
+def count_export(scope="completed", project_id=None):
     """Image and box counts for a scope, for previews in the UI."""
 
-    images, annotations, _ = load_export_data(scope)
+    images, annotations, _ = load_export_data(scope, project_id)
     return len(images), len(annotations)
 
 
@@ -135,7 +146,8 @@ def export_file_names(images):
     return names
 
 
-def build_coco(images, annotations, classes, file_names, created_at=None):
+def build_coco(images, annotations, classes, file_names, created_at=None,
+               project_name=None):
     """COCO object detection dictionary."""
 
     image_ids = {
@@ -183,7 +195,10 @@ def build_coco(images, annotations, classes, file_names, created_at=None):
 
     return {
         "info": {
-            "description": "Exported from VisionLab AI-assisted annotation",
+            "description": (
+                f"{project_name}, exported from VisionLab"
+                if project_name else "Exported from VisionLab AI-assisted annotation"
+            ),
             "version": APP_VERSION,
             "date_created": created_at or datetime.now(timezone.utc).isoformat(),
         },
@@ -272,9 +287,10 @@ def upright_image_bytes(path):
 # Writing the export
 # --------------------------------------------------
 
-def export_dataset(scope="completed", out_dir=None, now=None):
+def export_dataset(scope="completed", out_dir=None, now=None, project_id=None):
     """
-    Write a zip export and return (zip_path, summary).
+    Write a zip export of one project (the default project if None)
+    and return (zip_path, summary).
 
     summary holds counts so callers can report what was exported.
     """
@@ -282,11 +298,23 @@ def export_dataset(scope="completed", out_dir=None, now=None):
     out_dir = Path(out_dir or EXPORT_DIR)
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    if project_id is None:
+        with get_connection() as connection:
+            project_id = ensure_default_project(connection)
+
+    project = get_project(project_id)
+
+    if project is None:
+        raise ValueError("Project not found.")
+
     now = now or datetime.now(timezone.utc)
-    export_name = f"visionlab_{scope}_{now.strftime('%Y%m%d-%H%M%S')}"
+    export_name = (
+        f"visionlab_{project_slug(project['name'])}_{scope}_"
+        f"{now.strftime('%Y%m%d-%H%M%S')}"
+    )
     zip_path = out_dir / f"{export_name}.zip"
 
-    images, annotations, classes = load_export_data(scope)
+    images, annotations, classes = load_export_data(scope, project_id)
 
     if not images:
         raise ValueError(
@@ -304,7 +332,8 @@ def export_dataset(scope="completed", out_dir=None, now=None):
         by_image[annotation["image_id"]].append(annotation)
 
     coco = build_coco(
-        images, annotations, classes, file_names, created_at=now.isoformat()
+        images, annotations, classes, file_names, created_at=now.isoformat(),
+        project_name=project["name"],
     )
 
     source_counts = Counter(a.get("source") or "manual" for a in annotations)
@@ -313,6 +342,7 @@ def export_dataset(scope="completed", out_dir=None, now=None):
 
     summary = {
         "name": export_name,
+        "project": project["name"],
         "scope": scope,
         "images": len(images),
         "annotations": len(annotations),
@@ -369,6 +399,7 @@ def _readme(summary, now):
     )
 
     return f"""VisionLab dataset export
+Project: {summary['project']}
 Created: {now.isoformat()}
 Scope:   {summary['scope']} ({', '.join(EXPORT_SCOPES[summary['scope']])} images)
 
@@ -378,7 +409,8 @@ Classes:      {summary['classes']}
 {by_class}
 
 Contents
-  images/                 image files, EXIF rotation applied
+  images/                 original image files (TIFF and 16-bit kept as uploaded),
+                          EXIF rotation applied
   annotations.coco.json   COCO detection format; bbox = [x, y, width, height] in pixels
   labels/                 YOLO format; "class cx cy w h", normalised 0-1
   data.yaml, classes.txt  YOLO config; class index = line in classes.txt

@@ -185,18 +185,32 @@ def get_session(session_id):
     return dict(row) if row else None
 
 
-def list_sessions(finished_only=True):
+def list_sessions(finished_only=True, project_id=None):
+    """Sessions with their image name. project_id None lists every project."""
+
     query = """
-        SELECT s.*, i.original_name
+        SELECT s.*, i.original_name, i.project_id
         FROM annotation_sessions s
         JOIN images i ON i.image_id = s.image_id
     """
 
+    conditions = []
+    parameters = []
+
     if finished_only:
-        query += " WHERE s.ended_at IS NOT NULL"
+        conditions.append("s.ended_at IS NOT NULL")
+
+    if project_id is not None:
+        conditions.append("i.project_id = ?")
+        parameters.append(project_id)
+
+    if conditions:
+        query += " WHERE " + " AND ".join(conditions)
 
     with get_connection() as connection:
-        rows = connection.execute(query + " ORDER BY s.started_at").fetchall()
+        rows = connection.execute(
+            query + " ORDER BY s.started_at", parameters
+        ).fetchall()
 
     return [dict(row) for row in rows]
 

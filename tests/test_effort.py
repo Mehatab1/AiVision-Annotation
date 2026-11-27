@@ -35,9 +35,10 @@ def _image(name="img.jpg"):
     with storage.get_connection() as connection:
         connection.execute(
             """
-            INSERT INTO images (image_id, original_name, stored_name, file_hash,
+            INSERT INTO images (image_id, project_id, original_name, stored_name, file_hash,
                                 mime_type, width, height, file_size, annotation_status, created_at)
-            VALUES (?, ?, ?, ?, 'image/jpeg', 640, 480, 1, 'Pending', ?)
+            VALUES (?, (SELECT MIN(project_id) FROM projects),
+                    ?, ?, ?, 'image/jpeg', 640, 480, 1, 'Pending', ?)
             """,
             (image_id, name, f"{image_id}.jpg", uuid.uuid4().hex, T0.isoformat()),
         )
