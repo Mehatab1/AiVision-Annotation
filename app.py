@@ -31,6 +31,7 @@ sync_all_annotation_statuses()
 pages = [
     st.Page("views/dashboard.py", title="Dataset", icon="🖼️", default=True),
     st.Page("views/annotate.py", title="Annotate", icon="✏️"),
+    st.Page("views/export.py", title="Export", icon="📦"),
 ]
 
 with st.sidebar:
