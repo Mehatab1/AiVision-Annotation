@@ -22,9 +22,27 @@ from src.annotation.database import (
     get_images_for_class,
     update_annotation,
     delete_annotation,
+    get_or_create_class,
 )
 
 from src.annotation.component import annotation_canvas
+
+from src.annotation.ai_suggestions import (
+    predictions_to_drafts,
+    is_ai_draft,
+    resolve_source,
+)
+
+from src.ai_detection import load_model, detect_image
+from src.ai_detection.detector import DEFAULT_MODEL_PATH
+
+MODEL_NAME = DEFAULT_MODEL_PATH.stem
+
+
+@st.cache_resource(show_spinner="Loading YOLO model...")
+def get_detector():
+    """Load the detector once per server process."""
+    return load_model()
 
 
 # ==================================================
@@ -298,8 +316,98 @@ st.markdown(
     - **Resize:** Drag one of its four corner handles.
     - **Delete:** Select a box and use the canvas delete button
       or the Delete/Backspace key.
+    - **AI suggestions:** Dashed amber boxes. Move or resize them
+      to correct, then accept or reject each one below.
     """
 )
+
+
+# ==================================================
+# 8A. AI SUGGESTIONS
+# ==================================================
+
+ai_col1, ai_col2 = st.columns([3, 1], vertical_alignment="bottom")
+
+with ai_col1:
+    ai_confidence = st.slider(
+        "AI confidence threshold",
+        min_value=0.05,
+        max_value=0.95,
+        value=0.25,
+        step=0.05,
+        key="ai_confidence"
+    )
+
+with ai_col2:
+    run_ai = st.button(
+        "🤖 Suggest boxes with AI",
+        use_container_width=True
+    )
+
+if run_ai:
+    try:
+        with st.spinner("Running YOLO object detection..."):
+            ai_output = detect_image(
+                image_path=image_path,
+                model=get_detector(),
+                confidence=ai_confidence
+            )
+
+        stored_size = (selected_record["width"], selected_record["height"])
+        model_size = (ai_output["image_width"], ai_output["image_height"])
+
+        if model_size != stored_size:
+            # Boxes would be misplaced, e.g. EXIF rotation handled differently.
+            st.session_state.ai_message = (
+                selected_image_id,
+                "warning",
+                f"Model saw the image as {model_size[0]}×{model_size[1]} "
+                f"but it is stored as {stored_size[0]}×{stored_size[1]}. "
+                "Suggestions were not added."
+            )
+        else:
+            manual_drafts = [
+                box for box in st.session_state.canvas_boxes
+                if not is_ai_draft(box)
+            ]
+
+            # A new run replaces earlier, unreviewed suggestions.
+            new_suggestions, skipped = predictions_to_drafts(
+                ai_output["predictions"],
+                image_width=stored_size[0],
+                image_height=stored_size[1],
+                model_name=MODEL_NAME,
+                existing_boxes=saved_boxes + manual_drafts,
+            )
+
+            st.session_state.canvas_boxes = manual_drafts + new_suggestions
+            st.session_state.canvas_revision += 1
+
+            message = (
+                f"{MODEL_NAME} found {ai_output['count']} object(s) at "
+                f"confidence ≥ {ai_confidence:.2f} on {ai_output['device']}. "
+                f"Added {len(new_suggestions)} suggestion(s)."
+            )
+
+            if skipped:
+                message += (
+                    f" Skipped {skipped} that overlap existing boxes "
+                    "or were too small."
+                )
+
+            st.session_state.ai_message = (selected_image_id, "info", message)
+
+    except Exception as error:
+        st.session_state.ai_message = (
+            selected_image_id,
+            "error",
+            f"AI detection failed: {error}"
+        )
+
+ai_message = st.session_state.get("ai_message")
+
+if ai_message and ai_message[0] == selected_image_id:
+    getattr(st, ai_message[1])(ai_message[2])
 
 signature_source = "|".join(
     f"{item['annotation_id']}:{item['updated_at']}"
@@ -365,12 +473,15 @@ if result is not None:
 
         elif not annotation_id:
             # New boxes have no database annotation_id yet.
-            new_drafts.append({
+            # Keep every field so AI suggestion metadata survives edits.
+            draft = dict(box)
+            draft.update({
                 "x_min": float(box["x_min"]),
                 "y_min": float(box["y_min"]),
                 "x_max": float(box["x_max"]),
                 "y_max": float(box["y_max"]),
             })
+            new_drafts.append(draft)
 
     # A saved box missing from the component's returned list was deleted
     # using the canvas delete control.
@@ -394,48 +505,67 @@ if result is not None:
 st.divider()
 st.subheader("New Annotations")
 
+save_message = st.session_state.pop("save_message", None)
+
+if save_message and save_message[0] == selected_image_id:
+    for level, text in save_message[1]:
+        getattr(st, level)(text)
+
 draft_boxes = st.session_state.canvas_boxes
-st.write(f"Unsaved boxes: **{len(draft_boxes)}**")
+ai_draft_count = sum(is_ai_draft(box) for box in draft_boxes)
+
+st.write(
+    f"Unsaved boxes: **{len(draft_boxes)}** "
+    f"({ai_draft_count} AI suggestion(s))"
+)
 
 selected_classes = {}
 
-if draft_boxes:
-    if not classes:
-        st.warning("Add at least one class before saving annotations.")
-    else:
-        class_ids = [item["class_id"] for item in classes]
+class_ids = [item["class_id"] for item in classes]
+class_id_by_name = {item["name"].lower(): item["class_id"] for item in classes}
 
-        for index, box in enumerate(draft_boxes):
-            st.markdown(f"**New Box {index + 1}**")
 
-            col1, col2 = st.columns([4, 1])
+def class_options_for(box):
+    """Existing classes, plus the AI's class if it does not exist yet."""
 
-            with col1:
-                selected_classes[index] = st.selectbox(
-                    "Assign class",
-                    options=class_ids,
-                    format_func=lambda cid: class_names[cid],
-                    key=(
-                        f"class_{selected_image_id}_"
-                        f"{st.session_state.canvas_revision}_{index}"
-                    )
-                )
+    options = list(class_ids)
 
-                st.caption(
-                    f"X: {box['x_min']:.1f} – {box['x_max']:.1f} | "
-                    f"Y: {box['y_min']:.1f} – {box['y_max']:.1f}"
-                )
+    if is_ai_draft(box):
+        ai_name = box["ai_class_name"]
 
-            with col2:
-                if st.button(
-                    "Delete",
-                    key=f"draft_delete_{selected_image_id}_{index}"
-                ):
-                    st.session_state.canvas_boxes.pop(index)
-                    st.session_state.canvas_revision += 1
-                    st.rerun()
+        if ai_name.lower() not in class_id_by_name:
+            # Created only if this suggestion is accepted.
+            options.append(f"new:{ai_name}")
 
-            st.divider()
+    return options
+
+
+def default_option_index(box, options):
+    """Preselect the AI's class for suggestions."""
+
+    if is_ai_draft(box):
+        ai_class_id = class_id_by_name.get(box["ai_class_name"].lower())
+
+        if ai_class_id is not None:
+            return options.index(ai_class_id)
+
+        return len(options) - 1
+
+    return 0
+
+
+def option_label(option):
+    if isinstance(option, str):
+        return f"{option[4:]} (new class)"
+
+    return class_names[option]
+
+
+def option_class_name(option):
+    if isinstance(option, str):
+        return option[4:]
+
+    return class_names[option]
 
 
 def annotation_key(class_id, box):
@@ -453,44 +583,167 @@ existing_keys = {
     for item in saved_annotations
 }
 
-if draft_boxes and classes:
+
+def save_draft(box, option):
+    """
+    Save one draft box. Returns the stored source, or None if an
+    identical annotation already exists.
+    """
+
+    chosen_name = option_class_name(option)
+
+    if isinstance(option, str):
+        class_id = get_or_create_class(chosen_name)
+    else:
+        class_id = int(option)
+
+    key = annotation_key(class_id, box)
+
+    if key in existing_keys:
+        return None
+
+    source = resolve_source(box, chosen_name)
+    from_ai = source != "manual"
+
+    create_annotation(
+        image_id=selected_image_id,
+        class_id=class_id,
+        x_min=box["x_min"],
+        y_min=box["y_min"],
+        x_max=box["x_max"],
+        y_max=box["y_max"],
+        source=source,
+        confidence=box.get("confidence") if from_ai else None,
+        model_name=box.get("model_name") if from_ai else None,
+    )
+
+    existing_keys.add(key)
+    return source
+
+
+def draft_widget_key(prefix, box, index):
+    # Suggestions have a stable id, so their widgets keep state
+    # when other boxes are accepted or rejected.
+    if is_ai_draft(box):
+        return f"{prefix}_{selected_image_id}_{box['suggestion_id']}"
+
+    return (
+        f"{prefix}_{selected_image_id}_"
+        f"{st.session_state.canvas_revision}_{index}"
+    )
+
+
+if draft_boxes:
+    for index, box in enumerate(draft_boxes):
+        from_ai = is_ai_draft(box)
+
+        if from_ai:
+            st.markdown(
+                f"**New Box {index + 1}** · AI suggestion: "
+                f"{box['ai_class_name']} ({box['confidence']:.0%})"
+            )
+        else:
+            st.markdown(f"**New Box {index + 1}**")
+
+        options = class_options_for(box)
+
+        col1, col2, col3 = st.columns([4, 1, 1])
+
+        with col1:
+            if options:
+                selected_classes[index] = st.selectbox(
+                    "Assign class",
+                    options=options,
+                    index=default_option_index(box, options),
+                    format_func=option_label,
+                    key=draft_widget_key("class", box, index)
+                )
+            else:
+                st.warning("Add a class in the sidebar before saving this box.")
+
+            caption = (
+                f"X: {box['x_min']:.1f} – {box['x_max']:.1f} | "
+                f"Y: {box['y_min']:.1f} – {box['y_max']:.1f}"
+            )
+
+            if from_ai and index in selected_classes:
+                chosen = option_class_name(selected_classes[index])
+
+                if resolve_source(box, chosen) == "ai_corrected":
+                    caption += " · corrected"
+
+            st.caption(caption)
+
+        with col2:
+            if st.button(
+                "Accept" if from_ai else "Save",
+                key=draft_widget_key("draft_save", box, index),
+                disabled=index not in selected_classes
+            ):
+                try:
+                    source = save_draft(box, selected_classes[index])
+
+                    if source is None:
+                        messages = [("warning", "Skipped a duplicate annotation.")]
+                    else:
+                        messages = [("success", f"Saved 1 annotation ({source}).")]
+
+                    st.session_state.canvas_boxes.pop(index)
+                    st.session_state.canvas_revision += 1
+                    st.session_state.save_message = (selected_image_id, messages)
+                    st.rerun()
+
+                except ValueError as error:
+                    st.error(f"Could not save this box: {error}")
+
+        with col3:
+            if st.button(
+                "Reject" if from_ai else "Delete",
+                key=draft_widget_key("draft_delete", box, index)
+            ):
+                st.session_state.canvas_boxes.pop(index)
+                st.session_state.canvas_revision += 1
+                st.rerun()
+
+        st.divider()
+
+
+if draft_boxes and len(selected_classes) == len(draft_boxes):
     if st.button(
         "Save All New Annotations",
         type="primary",
         use_container_width=True
     ):
-        saved_count = 0
+        counts = {}
         duplicate_count = 0
 
         try:
             for index, box in enumerate(draft_boxes):
-                class_id = selected_classes[index]
-                key = annotation_key(class_id, box)
+                source = save_draft(box, selected_classes[index])
 
-                if key in existing_keys:
+                if source is None:
                     duplicate_count += 1
-                    continue
-
-                create_annotation(
-                    image_id=selected_image_id,
-                    class_id=class_id,
-                    x_min=box["x_min"],
-                    y_min=box["y_min"],
-                    x_max=box["x_max"],
-                    y_max=box["y_max"],
-                )
-
-                existing_keys.add(key)
-                saved_count += 1
+                else:
+                    counts[source] = counts.get(source, 0) + 1
 
             st.session_state.canvas_boxes = []
             st.session_state.canvas_revision += 1
 
-            if saved_count:
-                st.success(f"Saved {saved_count} annotation(s).")
-            if duplicate_count:
-                st.warning(f"Skipped {duplicate_count} duplicate annotation(s).")
+            messages = []
 
+            if counts:
+                detail = ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
+                messages.append((
+                    "success",
+                    f"Saved {sum(counts.values())} annotation(s): {detail}."
+                ))
+            if duplicate_count:
+                messages.append((
+                    "warning",
+                    f"Skipped {duplicate_count} duplicate annotation(s)."
+                ))
+
+            st.session_state.save_message = (selected_image_id, messages)
             st.rerun()
 
         except Exception as error:

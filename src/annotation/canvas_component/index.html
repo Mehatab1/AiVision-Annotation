@@ -133,21 +133,31 @@ function getHandles(box) {
     ];
 }
 
+function isAiSuggestion(box) {
+    // Unreviewed AI suggestion (see src/annotation/ai_suggestions.py).
+    return box.source === "ai" && Array.isArray(box.ai_box);
+}
+
 function drawBox(box, index) {
     const selected = index === selectedIndex;
-    const color = selected ? "#00cc66" : "#ff3030";
+    const suggestion = isAiSuggestion(box);
+    const color = selected ? "#00cc66" : (suggestion ? "#ffb000" : "#ff3030");
 
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(2, canvas.width / 400);
+    ctx.setLineDash(suggestion ? [6, 4] : []);
     ctx.strokeRect(
         box.x_min,
         box.y_min,
         boxWidth(box),
         boxHeight(box)
     );
+    ctx.setLineDash([]);
 
-    if (box.class_name) {
-        const label = String(box.class_name);
+    const labelText = box.label || box.class_name;
+
+    if (labelText) {
+        const label = String(labelText);
         const fontSize = Math.max(12, canvas.width / 90);
 
         ctx.font = `${fontSize}px Arial`;
@@ -158,7 +168,8 @@ function drawBox(box, index) {
         ctx.fillStyle = color;
         ctx.fillRect(box.x_min, labelY, labelWidth, labelHeight);
 
-        ctx.fillStyle = "#ffffff";
+        // Dark text reads better on the amber suggestion label.
+        ctx.fillStyle = suggestion && !selected ? "#000000" : "#ffffff";
         ctx.fillText(label, box.x_min + 5, labelY + fontSize);
     }
 
