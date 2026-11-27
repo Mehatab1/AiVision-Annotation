@@ -1,0 +1,24 @@
+.git
+.gitignore
+.dockerignore
+**/__pycache__
+**/.ipynb_checkpoints
+.pytest_cache
+.venv
+venv
+env
+
+# Mounted at runtime (see docker-compose.yml)
+data
+database
+
+# Downloaded and checksummed during the build
+models/*.pt
+
+# Large or local-only files
+reports/evaluation/*/predictions.json
+*.zip
+Ai-Vision
+untitled.txt
+.env
+.env.*

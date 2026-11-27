@@ -1,0 +1,23 @@
+# One-command start:   docker compose up --build
+# Then open:           http://localhost:8501
+#
+# Images, the database and reports live in the project folders below,
+# so they survive container restarts and exports appear on the host
+# in data/exports/.
+#
+# NVIDIA GPU (Linux with the NVIDIA Container Toolkit):
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+
+services:
+  visionlab:
+    build:
+      context: .
+    image: visionlab:latest
+    container_name: visionlab
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./database:/app/database
+      - ./reports:/app/reports
+    restart: unless-stopped

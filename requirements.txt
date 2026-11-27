@@ -1,5 +1,18 @@
-streamlit>=1.53
-Pillow>=10.0
-SQLAlchemy>=2.0
-ultralytics>=8.4.218
+# Python 3.12. These are the versions the project was tested with.
+# PyTorch comes with Ultralytics; the Dockerfile installs it first
+# (CPU or CUDA build) so the right variant is used.
+
+streamlit==1.67.0
+Pillow==12.0.0
+ultralytics==8.4.220
+numpy>=1.26,<3
+
+# Evaluation cross-check against the official COCO implementation
+pycocotools>=2.0.7
+
+# Tests
+pytest>=8
+PyYAML>=6
+
+# Only used by the canvas_test.py prototype
 streamlit-drawable-canvas>=0.9.3
