@@ -1,0 +1,2 @@
+class,objects,model_knows_class,AP50_95,AP50,precision,recall,mean_iou,tp,fp,fn
+tumor,102,True,0.4426972283595407,0.7031700424884293,1.0,0.11764705882352941,0.8877072168490968,12,0,90

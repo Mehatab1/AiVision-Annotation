@@ -1,0 +1,103 @@
+{
+  "dataset": "BCCD blood cells (bccd)",
+  "created": "2026-11-27T23:50:40.934752+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/bccd/test/instances.json",
+    "ground_truth_sha256": "c146e0a86e0f9f4e821f5399a7c4d925673eab40541de630b6ef0f9389619cb1",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (5-shot, seed 2)",
+    "shots": 5,
+    "seed": 2,
+    "example_boxes": {
+      "RBC": 5,
+      "WBC": 5,
+      "Platelets": 5
+    },
+    "example_images": 5,
+    "command": "python scripts/evaluate_generalization.py --datasets bccd --methods examples --shots 5 --seeds 2"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 72,
+    "objects": 945,
+    "crowd_regions": 0,
+    "classes_with_objects": 3,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.13512433822687878,
+    "mAP50": 0.3113834327090552,
+    "mAP75": 0.09065799212291344,
+    "precision": 0.375,
+    "recall": 0.0031746031746031746,
+    "f1": 0.006295907660020987,
+    "mean_iou_true_positives": 0.7545376946939646,
+    "tp": 3,
+    "fp": 5,
+    "fn": 942
+  },
+  "pycocotools": {
+    "AP50_95": 0.13512433822687878,
+    "AP50": 0.3113834327090552,
+    "AP75": 0.09065799212291344,
+    "AP_small": 0.0032146153566022444,
+    "AP_medium": 0.06417352746856937,
+    "AP_large": 0.15445755091108207,
+    "AR1": 0.12042846450684784,
+    "AR10": 0.2265624665869614,
+    "AR100": 0.3014278910176032,
+    "AR_small": 0.2571428571428571,
+    "AR_medium": 0.2528093036289757,
+    "AR_large": 0.2445622949606571
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 7,
+      "missed": 7,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 295,
+      "missed": 295,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 643,
+      "missed": 640,
+      "recall": 0.004665629860031051
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "background": 3,
+      "poor localisation": 1,
+      "wrong class": 1
+    },
+    "false_negatives": {
+      "below confidence threshold": 711,
+      "not detected": 229,
+      "wrong class": 1,
+      "poor localisation": 1
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 14.664447866380215,
+    "mean": 14.986700352123925
+  },
+  "predictions": 4989,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

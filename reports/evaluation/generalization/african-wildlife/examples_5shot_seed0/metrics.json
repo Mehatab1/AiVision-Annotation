@@ -1,0 +1,104 @@
+{
+  "dataset": "African wildlife (african-wildlife)",
+  "created": "2026-11-27T23:50:07.981052+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/african-wildlife/test/instances.json",
+    "ground_truth_sha256": "55bd1d9ffcb556eade5f08c28124d50c8a8bb836152f25f9aafd5b2418aee6ab",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (5-shot, seed 0)",
+    "shots": 5,
+    "seed": 0,
+    "example_boxes": {
+      "buffalo": 5,
+      "elephant": 5,
+      "rhino": 5,
+      "zebra": 5
+    },
+    "example_images": 13,
+    "command": "python scripts/evaluate_generalization.py --datasets african-wildlife --methods examples --shots 5 --seeds 0"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 100,
+    "objects": 163,
+    "crowd_regions": 0,
+    "classes_with_objects": 4,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.49794883179626814,
+    "mAP50": 0.6321153637467571,
+    "mAP75": 0.5597734337739654,
+    "precision": 0.7973856209150327,
+    "recall": 0.7484662576687117,
+    "f1": 0.7721518987341773,
+    "mean_iou_true_positives": 0.8955609298431912,
+    "tp": 122,
+    "fp": 31,
+    "fn": 41
+  },
+  "pycocotools": {
+    "AP50_95": 0.49794883179626814,
+    "AP50": 0.6321153637467571,
+    "AP75": 0.5597734337739654,
+    "AP_small": 0.7,
+    "AP_medium": 0.5641465612401602,
+    "AP_large": 0.5023177833914083,
+    "AR1": 0.4060056446821152,
+    "AR10": 0.6010645672410379,
+    "AR100": 0.6037918399683105,
+    "AR_small": 0.75,
+    "AR_medium": 0.6191919191919192,
+    "AR_large": 0.6010316040548598
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 2,
+      "missed": 2,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 26,
+      "missed": 7,
+      "recall": 0.7307692307692308
+    },
+    "large": {
+      "objects": 135,
+      "missed": 32,
+      "recall": 0.762962962962963
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "wrong class": 29,
+      "duplicate": 1,
+      "background": 1
+    },
+    "false_negatives": {
+      "wrong class": 29,
+      "not detected": 4,
+      "below confidence threshold": 5,
+      "poor localisation": 3
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 13.006503693759441,
+    "mean": 13.636218797829416
+  },
+  "predictions": 755,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

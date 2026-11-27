@@ -1,0 +1,145 @@
+{
+  "dataset": "African wildlife (african-wildlife)",
+  "created": "2026-11-27T23:49:53.588270+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/african-wildlife/test/instances.json",
+    "ground_truth_sha256": "55bd1d9ffcb556eade5f08c28124d50c8a8bb836152f25f9aafd5b2418aee6ab",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets african-wildlife --methods coco"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 100,
+    "objects": 163,
+    "crowd_regions": 0,
+    "classes_with_objects": 4,
+    "classes_unknown_to_model": [
+      "buffalo",
+      "rhino"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.36386627492157886,
+    "mAP50": 0.4459699724104226,
+    "mAP75": 0.4010979374472383,
+    "precision": 0.7083333333333334,
+    "recall": 0.6257668711656442,
+    "f1": 0.6644951140065147,
+    "mean_iou_true_positives": 0.8937556556946519,
+    "tp": 102,
+    "fp": 42,
+    "fn": 61
+  },
+  "pycocotools": {
+    "AP50_95": 0.36386627492157886,
+    "AP50": 0.44596997241042263,
+    "AP75": 0.4010979374472383,
+    "AP_small": 0.39999999999999997,
+    "AP_medium": 0.445009415157202,
+    "AP_large": 0.38172666496393526,
+    "AR1": 0.2474242424242424,
+    "AR10": 0.41385918003565064,
+    "AR100": 0.4148395721925134,
+    "AR_small": 0.4,
+    "AR_medium": 0.4851010101010101,
+    "AR_large": 0.42939773404889686
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 2,
+      "missed": 2,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 26,
+      "missed": 3,
+      "recall": 0.8846153846153846
+    },
+    "large": {
+      "objects": 135,
+      "missed": 56,
+      "recall": 0.5851851851851853
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "wrong class": 28,
+      "background": 8,
+      "poor localisation": 6
+    },
+    "false_negatives": {
+      "wrong class": 28,
+      "not detected": 29,
+      "poor localisation": 4
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 7.757085375487804,
+    "mean": 14.582449363337624
+  },
+  "predictions": 726,
+  "predictions_of_classes_not_in_dataset": {
+    "person": 344,
+    "motorcycle": 1,
+    "frisbee": 4,
+    "bench": 126,
+    "dog": 7,
+    "backpack": 29,
+    "baseball bat": 1,
+    "banana": 4,
+    "cow": 203,
+    "bear": 4,
+    "giraffe": 12,
+    "sheep": 62,
+    "bird": 152,
+    "bowl": 5,
+    "horse": 21,
+    "sports ball": 6,
+    "skis": 1,
+    "chair": 53,
+    "potted plant": 5,
+    "bicycle": 7,
+    "truck": 13,
+    "handbag": 69,
+    "refrigerator": 3,
+    "car": 70,
+    "cup": 3,
+    "toilet": 1,
+    "umbrella": 9,
+    "boat": 4,
+    "tie": 2,
+    "train": 1,
+    "surfboard": 2,
+    "cell phone": 2,
+    "baseball glove": 2,
+    "suitcase": 5,
+    "traffic light": 3,
+    "parking meter": 1,
+    "fire hydrant": 1,
+    "skateboard": 12,
+    "tv": 2,
+    "bottle": 5,
+    "book": 1,
+    "microwave": 1
+  },
+  "failure_images": [
+    "19_1 (376).jpg",
+    "64_3 (328).jpg",
+    "11_1 (222).jpg",
+    "83_4 (200).jpg"
+  ]
+}

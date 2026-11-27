@@ -17,7 +17,7 @@ models/*.pt
 models/*.ts
 
 # Large or local-only files
-reports/evaluation/*/predictions.json
+reports/evaluation/**/predictions.json
 *.zip
 Ai-Vision
 untitled.txt

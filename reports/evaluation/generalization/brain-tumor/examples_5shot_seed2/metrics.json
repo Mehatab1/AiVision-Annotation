@@ -1,0 +1,98 @@
+{
+  "dataset": "Brain tumour MRI (brain-tumor)",
+  "created": "2026-11-27T23:51:03.616170+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/brain-tumor/test/instances.json",
+    "ground_truth_sha256": "a72cad4f9a6f1957eeaa291ad4c771d0dc3a0d1713e9b3b8604c96db52c90509",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (5-shot, seed 2)",
+    "shots": 5,
+    "seed": 2,
+    "example_boxes": {
+      "tumor": 5
+    },
+    "example_images": 5,
+    "command": "python scripts/evaluate_generalization.py --datasets brain-tumor --methods examples --shots 5 --seeds 2"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 100,
+    "objects": 102,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.44626272778164966,
+    "mAP50": 0.6668501439024799,
+    "mAP75": 0.46782180904938686,
+    "precision": 0.9696969696969697,
+    "recall": 0.3137254901960784,
+    "f1": 0.4740740740740741,
+    "mean_iou_true_positives": 0.8795855538298321,
+    "tp": 32,
+    "fp": 1,
+    "fn": 70
+  },
+  "pycocotools": {
+    "AP50_95": 0.4462627277816497,
+    "AP50": 0.6668501439024799,
+    "AP75": 0.46782180904938686,
+    "AP_small": 0.4282835483519386,
+    "AP_medium": 0.4747772095018865,
+    "AP_large": -1.0,
+    "AR1": 0.48235294117647054,
+    "AR10": 0.5941176470588234,
+    "AR100": 0.5941176470588234,
+    "AR_small": 0.5465116279069768,
+    "AR_medium": 0.6288135593220339,
+    "AR_large": -1.0
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 43,
+      "missed": 30,
+      "recall": 0.3023255813953488
+    },
+    "medium": {
+      "objects": 59,
+      "missed": 40,
+      "recall": 0.3220338983050848
+    },
+    "large": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "background": 1
+    },
+    "false_negatives": {
+      "below confidence threshold": 55,
+      "not detected": 14,
+      "poor localisation": 1
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 12.174990959465504,
+    "mean": 12.19082275650116
+  },
+  "predictions": 543,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

@@ -1,0 +1,121 @@
+{
+  "dataset": "BCCD blood cells (bccd)",
+  "created": "2026-11-27T23:50:24.607141+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/bccd/test/instances.json",
+    "ground_truth_sha256": "c146e0a86e0f9f4e821f5399a7c4d925673eab40541de630b6ef0f9389619cb1",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets bccd --methods coco"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 72,
+    "objects": 945,
+    "crowd_regions": 0,
+    "classes_with_objects": 3,
+    "classes_unknown_to_model": [
+      "RBC",
+      "WBC",
+      "Platelets"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.0,
+    "mAP50": 0.0,
+    "mAP75": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_iou_true_positives": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 945
+  },
+  "pycocotools": null,
+  "recall_by_size": {
+    "small": {
+      "objects": 7,
+      "missed": 7,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 295,
+      "missed": 295,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 643,
+      "missed": 643,
+      "recall": 0.0
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "not detected": 945
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 8.194607682526112,
+    "mean": 8.177231852962098
+  },
+  "predictions": 0,
+  "predictions_of_classes_not_in_dataset": {
+    "cake": 551,
+    "teddy bear": 699,
+    "donut": 1913,
+    "apple": 678,
+    "dining table": 79,
+    "person": 473,
+    "orange": 84,
+    "banana": 137,
+    "traffic light": 3,
+    "bowl": 92,
+    "cow": 11,
+    "toothbrush": 97,
+    "spoon": 19,
+    "cup": 173,
+    "clock": 19,
+    "vase": 29,
+    "sports ball": 31,
+    "wine glass": 109,
+    "carrot": 8,
+    "bottle": 99,
+    "laptop": 3,
+    "tv": 3,
+    "bed": 9,
+    "cat": 10,
+    "tie": 2,
+    "remote": 48,
+    "potted plant": 1,
+    "sink": 22,
+    "couch": 1,
+    "frisbee": 3,
+    "bird": 3,
+    "scissors": 8,
+    "hot dog": 5,
+    "broccoli": 1,
+    "cell phone": 4,
+    "toilet": 1
+  },
+  "failure_images": [
+    "8_BloodImage_00031.jpg",
+    "5_BloodImage_00018.jpg",
+    "10_BloodImage_00041.jpg",
+    "2_BloodImage_00011.jpg"
+  ]
+}

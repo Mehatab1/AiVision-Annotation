@@ -58,6 +58,7 @@ class OpenVocabDetector:
 
         self.device = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
         self.imgsz = imgsz
+        self.weights = weights
         self.name = weights.stem
 
         self.model = YOLOE(str(weights))

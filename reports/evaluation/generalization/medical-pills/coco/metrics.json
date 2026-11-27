@@ -1,0 +1,107 @@
+{
+  "dataset": "Medical pills (medical-pills)",
+  "created": "2026-11-27T23:51:10.056775+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/medical-pills/test/instances.json",
+    "ground_truth_sha256": "6ae271a4b33cf7927961269e45122c5c3f2bf0f45a582b41bf2063d5efc90409",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets medical-pills --methods coco"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 23,
+    "objects": 399,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [
+      "pill"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.0,
+    "mAP50": 0.0,
+    "mAP75": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_iou_true_positives": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 399
+  },
+  "pycocotools": null,
+  "recall_by_size": {
+    "small": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    },
+    "medium": {
+      "objects": 7,
+      "missed": 7,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 392,
+      "missed": 392,
+      "recall": 0.0
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "not detected": 399
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 12.31136079877615,
+    "mean": 12.730556667189706
+  },
+  "predictions": 0,
+  "predictions_of_classes_not_in_dataset": {
+    "dining table": 207,
+    "cake": 546,
+    "cup": 611,
+    "bottle": 287,
+    "apple": 32,
+    "bowl": 238,
+    "sink": 36,
+    "chair": 76,
+    "banana": 69,
+    "orange": 158,
+    "fork": 97,
+    "spoon": 169,
+    "refrigerator": 11,
+    "knife": 57,
+    "carrot": 2,
+    "oven": 1,
+    "donut": 54,
+    "person": 11,
+    "sandwich": 28,
+    "book": 4,
+    "laptop": 2,
+    "toothbrush": 1,
+    "wine glass": 10,
+    "couch": 2
+  },
+  "failure_images": [
+    "2_Frame_172.jpg",
+    "3_Frame_192.jpg",
+    "20_Frame_456.jpg",
+    "5_Frame_248.jpg"
+  ]
+}

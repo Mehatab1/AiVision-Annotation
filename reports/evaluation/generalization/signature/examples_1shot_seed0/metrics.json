@@ -1,0 +1,95 @@
+{
+  "dataset": "Signatures in documents (signature)",
+  "created": "2026-11-27T23:51:21.940431+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/signature/test/instances.json",
+    "ground_truth_sha256": "e3117f1b4b563b14b8efcd1ced8df75814678d28bea84743548300eeb93499bc",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (1-shot, seed 0)",
+    "shots": 1,
+    "seed": 0,
+    "example_boxes": {
+      "signature": 1
+    },
+    "example_images": 1,
+    "command": "python scripts/evaluate_generalization.py --datasets signature --methods examples --shots 1 --seeds 0"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 35,
+    "objects": 35,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.13107971899283827,
+    "mAP50": 0.29770740941550283,
+    "mAP75": 0.12748231832661996,
+    "precision": 1.0,
+    "recall": 0.05714285714285714,
+    "f1": 0.1081081081081081,
+    "mean_iou_true_positives": 0.5318267466906527,
+    "tp": 2,
+    "fp": 0,
+    "fn": 33
+  },
+  "pycocotools": {
+    "AP50_95": 0.13107971899283827,
+    "AP50": 0.29770740941550283,
+    "AP75": 0.12748231832661996,
+    "AP_small": -1.0,
+    "AP_medium": 0.0,
+    "AP_large": 0.13457408480043948,
+    "AR1": 0.02,
+    "AR10": 0.72,
+    "AR100": 0.7285714285714284,
+    "AR_small": -1.0,
+    "AR_medium": 0.0,
+    "AR_large": 0.75
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    },
+    "medium": {
+      "objects": 1,
+      "missed": 1,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 34,
+      "missed": 32,
+      "recall": 0.05882352941176472
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "below confidence threshold": 31,
+      "not detected": 2
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 14.82841232791543,
+    "mean": 14.86693081610343
+  },
+  "predictions": 285,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

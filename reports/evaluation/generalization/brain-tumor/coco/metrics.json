@@ -1,0 +1,136 @@
+{
+  "dataset": "Brain tumour MRI (brain-tumor)",
+  "created": "2026-11-27T23:50:49.648499+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/brain-tumor/test/instances.json",
+    "ground_truth_sha256": "a72cad4f9a6f1957eeaa291ad4c771d0dc3a0d1713e9b3b8604c96db52c90509",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets brain-tumor --methods coco"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 100,
+    "objects": 102,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [
+      "tumor"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.0,
+    "mAP50": 0.0,
+    "mAP75": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_iou_true_positives": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 102
+  },
+  "pycocotools": null,
+  "recall_by_size": {
+    "small": {
+      "objects": 43,
+      "missed": 43,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 59,
+      "missed": 59,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "not detected": 102
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 6.037889048457146,
+    "mean": 6.438510934587079
+  },
+  "predictions": 0,
+  "predictions_of_classes_not_in_dataset": {
+    "donut": 94,
+    "person": 377,
+    "wine glass": 54,
+    "apple": 9,
+    "tie": 130,
+    "dining table": 23,
+    "pizza": 7,
+    "umbrella": 5,
+    "orange": 4,
+    "banana": 14,
+    "cake": 19,
+    "toothbrush": 4,
+    "spoon": 3,
+    "teddy bear": 12,
+    "clock": 50,
+    "dog": 1,
+    "cat": 8,
+    "carrot": 1,
+    "toilet": 4,
+    "cup": 11,
+    "sports ball": 11,
+    "vase": 70,
+    "bird": 13,
+    "bottle": 6,
+    "fork": 2,
+    "cell phone": 1,
+    "scissors": 1,
+    "skateboard": 5,
+    "frisbee": 17,
+    "surfboard": 8,
+    "skis": 5,
+    "snowboard": 2,
+    "traffic light": 5,
+    "tennis racket": 3,
+    "knife": 1,
+    "elephant": 1,
+    "fire hydrant": 5,
+    "car": 4,
+    "truck": 3,
+    "boat": 1,
+    "potted plant": 2,
+    "refrigerator": 1,
+    "train": 4,
+    "sandwich": 1,
+    "sheep": 5,
+    "cow": 2,
+    "tv": 4,
+    "baseball glove": 1,
+    "chair": 3,
+    "book": 3,
+    "stop sign": 2,
+    "remote": 2,
+    "giraffe": 3
+  },
+  "failure_images": [
+    "60_00147_170.jpg",
+    "1_00064_101.jpg",
+    "47_00121_157.jpg",
+    "58_00147_134.jpg"
+  ]
+}

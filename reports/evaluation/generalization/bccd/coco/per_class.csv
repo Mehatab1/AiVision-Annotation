@@ -1,0 +1,4 @@
+class,objects,model_knows_class,AP50_95,AP50,precision,recall,mean_iou,tp,fp,fn
+RBC,805,False,0.0,0.0,0.0,0.0,0.0,0,0,805
+WBC,71,False,0.0,0.0,0.0,0.0,0.0,0,0,71
+Platelets,69,False,0.0,0.0,0.0,0.0,0.0,0,0,69

@@ -1,0 +1,118 @@
+{
+  "dataset": "Signatures in documents (signature)",
+  "created": "2026-11-27T23:51:19.490708+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/signature/test/instances.json",
+    "ground_truth_sha256": "e3117f1b4b563b14b8efcd1ced8df75814678d28bea84743548300eeb93499bc",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets signature --methods coco"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 35,
+    "objects": 35,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [
+      "signature"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.0,
+    "mAP50": 0.0,
+    "mAP75": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_iou_true_positives": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 35
+  },
+  "pycocotools": null,
+  "recall_by_size": {
+    "small": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    },
+    "medium": {
+      "objects": 1,
+      "missed": 1,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 34,
+      "missed": 34,
+      "recall": 0.0
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "not detected": 35
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 9.012014139443636,
+    "mean": 9.178985896355966
+  },
+  "predictions": 0,
+  "predictions_of_classes_not_in_dataset": {
+    "person": 54,
+    "laptop": 2,
+    "clock": 52,
+    "scissors": 43,
+    "microwave": 1,
+    "car": 9,
+    "airplane": 9,
+    "book": 79,
+    "train": 1,
+    "keyboard": 1,
+    "toothbrush": 21,
+    "bottle": 11,
+    "cell phone": 13,
+    "bench": 4,
+    "knife": 16,
+    "bird": 35,
+    "bed": 11,
+    "traffic light": 5,
+    "surfboard": 3,
+    "stop sign": 3,
+    "dining table": 14,
+    "kite": 21,
+    "umbrella": 1,
+    "apple": 16,
+    "orange": 3,
+    "cup": 6,
+    "tv": 2,
+    "skis": 29,
+    "bus": 2,
+    "suitcase": 1,
+    "chair": 2,
+    "tennis racket": 1,
+    "frisbee": 1,
+    "skateboard": 1,
+    "snowboard": 1
+  },
+  "failure_images": [
+    "12_Frame_298.jpg",
+    "23_Frame_348.jpg",
+    "34_Frame_68.jpg",
+    "27_Frame_414.jpg"
+  ]
+}

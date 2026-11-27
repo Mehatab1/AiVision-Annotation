@@ -1,0 +1,98 @@
+{
+  "dataset": "Medical pills (medical-pills)",
+  "created": "2026-11-27T23:51:16.085082+00:00",
+  "settings": {
+    "ground_truth": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/data/eval/medical-pills/test/instances.json",
+    "ground_truth_sha256": "6ae271a4b33cf7927961269e45122c5c3f2bf0f45a582b41bf2063d5efc90409",
+    "model": "/home/jovyan/vault/Project/AiVision/ai-image-annotation/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (5-shot, seed 2)",
+    "shots": 5,
+    "seed": 2,
+    "example_boxes": {
+      "pill": 5
+    },
+    "example_images": 1,
+    "command": "python scripts/evaluate_generalization.py --datasets medical-pills --methods examples --shots 5 --seeds 2"
+  },
+  "environment": {
+    "python": "3.11.13",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.35",
+    "torch": "2.9.1+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "data": {
+    "images": 23,
+    "objects": 399,
+    "crowd_regions": 0,
+    "classes_with_objects": 1,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.44221492669311235,
+    "mAP50": 0.9448019476358166,
+    "mAP75": 0.24958929685605247,
+    "precision": 0.9710743801652892,
+    "recall": 0.5889724310776943,
+    "f1": 0.733229329173167,
+    "mean_iou_true_positives": 0.7547677556869067,
+    "tp": 235,
+    "fp": 7,
+    "fn": 164
+  },
+  "pycocotools": {
+    "AP50_95": 0.4422149266931124,
+    "AP50": 0.9448019476358166,
+    "AP75": 0.24958929685605247,
+    "AP_small": -1.0,
+    "AP_medium": 0.17206823623538822,
+    "AP_large": 0.44620352704455557,
+    "AR1": 0.03358395989974937,
+    "AR10": 0.3162907268170426,
+    "AR100": 0.5636591478696741,
+    "AR_small": -1.0,
+    "AR_medium": 0.32857142857142857,
+    "AR_large": 0.5678571428571428
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 0,
+      "missed": 0,
+      "recall": null
+    },
+    "medium": {
+      "objects": 7,
+      "missed": 7,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 392,
+      "missed": 157,
+      "recall": 0.5994897959183674
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "duplicate": 5,
+      "background": 2
+    },
+    "false_negatives": {
+      "below confidence threshold": 161,
+      "not detected": 3
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 16.53872476890683,
+    "mean": 16.626974313773893
+  },
+  "predictions": 1055,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

@@ -1,0 +1,2 @@
+class,objects,model_knows_class,AP50_95,AP50,precision,recall,mean_iou,tp,fp,fn
+signature,35,True,0.5810515692865927,0.9377890055489064,1.0,0.5428571428571428,0.8364970253511484,19,0,16

@@ -112,3 +112,44 @@ def test_pipeline_writes_all_outputs(dataset, monkeypatch):
     for heading in ["## Headline numbers", "## Recall by object size", "## Why predictions fail",
                     "## Classes the model cannot predict", "## Reproduce"]:
         assert heading in report
+
+
+class FakeMethod:
+    """Stands in for an open-vocabulary method (see open_vocab_eval.py)."""
+
+    def __init__(self, weights):
+        self.weights = weights
+        self.known_classes = {"cat", "dog", "fish"}
+        self.nms = "class-agnostic"
+        self.settings = {"method": "text prompts (class names)", "prompts": {"fish": "fish"}}
+
+    def predict(self, image_path, conf):
+        output = fake_detect(image_path, None, confidence=conf)
+
+        if image_path.name == "4.jpg":
+            output["predictions"].append({
+                "class_id": 2, "class_name": "fish", "confidence": 0.8,
+                "x_min": 50, "y_min": 20, "x_max": 90, "y_max": 60,
+            })
+
+        return output
+
+
+def test_pipeline_with_an_open_vocabulary_method(dataset, monkeypatch):
+    gt_path, images_dir, tmp_path = dataset
+    monkeypatch.setattr(ev, "load_model", lambda path=None: pytest.fail("COCO model must not load"))
+
+    results = ev.evaluate_dataset(
+        gt_path, images_dir, tmp_path / "open", failure_images=0,
+        method=FakeMethod(tmp_path / "model.pt"), command="python run_it.py",
+    )
+
+    # The fish the COCO model could not know is now found.
+    assert (results["metrics"]["tp"], results["metrics"]["fn"]) == (3, 1)
+    assert results["data"]["classes_unknown_to_model"] == []
+    assert results["settings"]["method"] == "text prompts (class names)"
+    assert results["settings"]["nms"] == "class-agnostic"
+
+    report = (tmp_path / "open" / "report.md").read_text()
+    assert "text prompts (class names)" in report
+    assert "python run_it.py" in report

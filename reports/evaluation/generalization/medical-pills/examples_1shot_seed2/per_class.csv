@@ -1,0 +1,2 @@
+class,objects,model_knows_class,AP50_95,AP50,precision,recall,mean_iou,tp,fp,fn
+pill,399,True,0.45598507736516414,0.9428149865686709,1.0,0.08521303258145363,0.7776769157271722,34,0,365

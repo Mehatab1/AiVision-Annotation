@@ -1,7 +1,7 @@
 """
 Evaluate the detector against labelled data in COCO format.
 
-Runs the same detect_image() the app uses, matches predicted class
+Runs the same detection code the app uses, matches predicted class
 names to the dataset's category names, and writes:
 
     metrics.json      headline numbers, per-class AP, settings, environment
@@ -97,10 +97,14 @@ def load_ground_truth(gt_path):
     return images, categories, ground_truths
 
 
-def predict_dataset(images, images_dir, categories, model, conf):
+def predict_dataset(images, images_dir, categories, model, conf, method=None):
     """
     Run the detector on every image. Returns (detections, timings,
     unmapped model classes, size mismatches).
+
+    method: optional object with predict(image_path, conf) returning the
+    same output as detect_image() (see open_vocab_eval.py); without it
+    the COCO model is used.
     """
 
     category_by_name = {name.lower(): cid for cid, name in categories.items()}
@@ -114,7 +118,12 @@ def predict_dataset(images, images_dir, categories, model, conf):
         path = Path(images_dir) / image["file_name"]
 
         start = time.perf_counter()
-        output = detect_image(path, model, confidence=conf)
+
+        if method is not None:
+            output = method.predict(path, conf)
+        else:
+            output = detect_image(path, model, confidence=conf)
+
         elapsed_ms = (time.perf_counter() - start) * 1000
 
         # The first call includes CUDA warm-up.
@@ -316,18 +325,38 @@ def evaluate_dataset(
     score_threshold=0.25,
     failure_images=12,
     dataset_name=None,
+    method=None,
+    command=None,
 ):
+    """
+    Evaluate on a COCO-format dataset and write the report files.
+
+    method: an open-vocabulary prediction method (open_vocab_eval.py);
+    by default the COCO detector at model_path is used. command: the
+    command line shown under "Reproduce" in the report.
+    """
+
     gt_path = Path(gt_path)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    model_path = Path(model_path or DEFAULT_MODEL_PATH)
 
     images, categories, ground_truths = load_ground_truth(gt_path)
-    model = load_model(model_path)
-    model_classes = {name.lower() for name in model.names.values()}
+
+    if method is not None:
+        model = None
+        model_path = Path(method.weights)
+        model_classes = set(method.known_classes)
+        nms = method.nms
+        method_settings = dict(method.settings)
+    else:
+        model_path = Path(model_path or DEFAULT_MODEL_PATH)
+        model = load_model(model_path)
+        model_classes = {name.lower() for name in model.names.values()}
+        nms = "per class (Ultralytics default, IoU 0.7)"
+        method_settings = {"method": "COCO detector (fixed classes)"}
 
     detections, timings, unmapped, size_mismatches = predict_dataset(
-        images, images_dir, categories, model, conf
+        images, images_dir, categories, model, conf, method
     )
 
     image_ids = sorted(images)
@@ -379,7 +408,9 @@ def evaluate_dataset(
             "prediction_confidence": conf,
             "operating_point_confidence": score_threshold,
             "operating_point_iou": 0.5,
-            "nms": "per class (Ultralytics default, IoU 0.7)",
+            "nms": nms,
+            **method_settings,
+            "command": command or f"python scripts/evaluate.py --gt {_relative(gt_path)}",
         },
         "environment": _environment(),
         "data": {
@@ -464,7 +495,9 @@ def render_report(results, per_class, false_positives, categories):
     lines = [
         f"# Evaluation: {results['dataset']}",
         "",
-        f"Model `{Path(s['model']).name}` on {d['images']} images with {d['objects']} labelled objects "
+        f"Model `{Path(s['model']).name}`"
+        + (f", {s['method']}," if s.get("method") else "")
+        + f" on {d['images']} images with {d['objects']} labelled objects "
         f"in {d['classes_with_objects']} classes. Generated {results['created'][:19]} UTC.",
         "",
         "## Headline numbers",
@@ -589,7 +622,8 @@ def render_report(results, per_class, false_positives, categories):
         lines += [
             "## Classes the model cannot predict",
             "",
-            "These dataset classes have no matching class in the model, so their AP is 0: "
+            "These dataset classes cannot be predicted (no matching model class, or no "
+            "example boxes for this method), so their AP is 0: "
             + ", ".join(d["classes_unknown_to_model"]) + ".",
             "",
         ]
@@ -613,7 +647,7 @@ def render_report(results, per_class, false_positives, categories):
         "## Reproduce",
         "",
         "```",
-        f"python scripts/evaluate.py --gt {_relative(s['ground_truth'])}",
+        s.get("command") or f"python scripts/evaluate.py --gt {_relative(s['ground_truth'])}",
         "```",
         "",
         f"Ground truth SHA-256 `{s['ground_truth_sha256'][:16]}…`, "
