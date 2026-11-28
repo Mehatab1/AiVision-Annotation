@@ -1,0 +1,56 @@
+# VisionLab theme. Colours and type are explained in docs/design.md.
+
+[server]
+# Serves static/ (fonts, logo) at app/static/.
+enableStaticServing = true
+
+[client]
+# Hide Streamlit's own developer menu and "Deploy" button.
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#222222"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F4F4F4"
+textColor = "#222222"
+linkColor = "#222222"
+linkUnderline = true
+borderColor = "#E4E4E4"
+dataframeBorderColor = "#E4E4E4"
+dataframeHeaderBackgroundColor = "#F4F4F4"
+showWidgetBorder = true
+baseRadius = "6px"
+buttonRadius = "6px"
+baseFontSize = 15
+font = "Archivo, sans-serif"
+headingFont = "Archivo, sans-serif"
+headingFontSizes = ["2.2rem", "1.35rem", "1.07rem", "1rem", "1rem", "1rem"]
+headingFontWeights = [620, 600, 600, 600, 600, 600]
+codeFontSize = "0.85rem"
+metricValueFontSize = "1.9rem"
+metricValueFontWeight = 500
+# Graphite for manual work, magenta for anything the AI did, cyan for saved boxes.
+chartCategoricalColors = ["#222222", "#E8179E", "#17B6D1", "#9A9A9A"]
+redColor = "#C62828"
+greenColor = "#2E7D32"
+blueColor = "#087C90"
+violetColor = "#B3127A"
+grayColor = "#6B6B6B"
+
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/fonts/archivo-latin.woff2"
+weight = "100 900"
+style = "normal"
+unicodeRange = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+
+[[theme.fontFaces]]
+family = "Archivo"
+url = "app/static/fonts/archivo-latin-ext.woff2"
+weight = "100 900"
+style = "normal"
+unicodeRange = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"

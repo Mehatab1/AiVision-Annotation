@@ -3,82 +3,152 @@
 <head>
 <meta charset="UTF-8">
 <style>
-    body {
+    /* Colours follow docs/design.md: saved boxes cyan, AI suggestions
+       magenta (dashed), the selected box white, all on a neutral stage. */
+    @font-face {
+        font-family: "Archivo";
+        src: url("/app/static/fonts/archivo-latin.woff2") format("woff2");
+        font-weight: 100 900;
+    }
+
+    :root {
+        --stage: #2A2A2A;
+        --stage-line: #3A3A3A;
+        --on-stage: #E9E9E9;
+        --on-stage-quiet: #A3A3A3;
+        --saved: #17B6D1;
+        --suggested: #E8179E;
+    }
+
+    html, body {
         margin: 0;
-        padding: 8px;
-        font-family: Arial, sans-serif;
+        padding: 0;
         background: transparent;
+        font-family: "Archivo", system-ui, sans-serif;
+        font-size: 13px;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    #stage {
+        background: var(--stage);
+        border-radius: 8px;
+        color: var(--on-stage);
     }
 
     #toolbar {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 18px;
         flex-wrap: wrap;
-        margin-bottom: 8px;
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--stage-line);
     }
 
+    .key {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: var(--on-stage);
+        white-space: nowrap;
+    }
+
+    .key::before {
+        content: "";
+        width: 16px;
+        border-top: 2px solid currentColor;
+    }
+
+    .key.saved::before { border-color: var(--saved); }
+    .key.suggested::before { border-top-style: dashed; border-color: var(--suggested); }
+    .key.selected::before { border-color: #FFFFFF; }
+
     #instructions {
-        font-size: 13px;
-        color: #777;
-        margin-right: auto;
+        color: var(--on-stage-quiet);
+        margin-left: auto;
     }
 
     button {
-        border: 1px solid #888;
-        border-radius: 5px;
-        padding: 6px 10px;
-        background: #f5f5f5;
-        color: #222;
+        font: inherit;
+        border: 1px solid #5A5A5A;
+        border-radius: 6px;
+        padding: 5px 11px;
+        background: transparent;
+        color: var(--on-stage);
         cursor: pointer;
     }
 
+    button:hover:not(:disabled) {
+        border-color: #9A9A9A;
+    }
+
+    button:focus-visible,
+    canvas:focus-visible {
+        outline: 2px solid #FFFFFF;
+        outline-offset: 2px;
+    }
+
     button:disabled {
-        opacity: 0.45;
+        opacity: 0.4;
         cursor: not-allowed;
     }
 
     #canvas-container {
-        width: 100%;
-        overflow: auto;
+        padding: 14px;
+        display: flex;
+        justify-content: center;
     }
 
     canvas {
         display: block;
         max-width: 100%;
+        max-height: 760px;
+        width: auto;
         height: auto;
-        border: 1px solid #888;
         cursor: crosshair;
         touch-action: none;
         outline: none;
     }
 
     #status {
-        font-size: 12px;
-        color: #777;
-        margin-top: 6px;
+        color: var(--on-stage-quiet);
+        padding: 0 14px 12px;
+    }
+
+    @media (max-width: 560px) {
+        #instructions { display: none; }
+        #toolbar { gap: 12px; }
+        #canvas-container { padding: 8px; }
     }
 </style>
 </head>
 
 <body>
-<div id="toolbar">
-    <div id="instructions">
-        Draw on empty space. Drag a box to move it. Drag a corner handle to resize.
+<div id="stage">
+    <div id="toolbar">
+        <span class="key saved">Saved</span>
+        <span class="key suggested">AI suggestion</span>
+        <span class="key selected">Selected</span>
+        <span id="instructions">Drag to draw. Drag a box to move it, a corner to resize.</span>
+        <button id="delete-selected" type="button" disabled>Delete box</button>
     </div>
-    <button id="delete-selected" type="button" disabled>Delete selected box</button>
-</div>
 
-<div id="canvas-container">
-    <canvas id="annotation-canvas" tabindex="0"></canvas>
+    <div id="canvas-container">
+        <canvas id="annotation-canvas" tabindex="0" aria-label="Image with bounding boxes"></canvas>
+    </div>
+    <div id="status" aria-live="polite">No box selected.</div>
 </div>
-<div id="status">No box selected.</div>
 
 <script>
 const canvas = document.getElementById("annotation-canvas");
 const ctx = canvas.getContext("2d");
 const deleteButton = document.getElementById("delete-selected");
 const statusElement = document.getElementById("status");
+
+const SAVED = "#17B6D1";
+const SUGGESTED = "#E8179E";
+const SELECTED = "#FFFFFF";
+const INK = "#1A1A1A";
+const LABEL_FONT = '"Archivo", system-ui, sans-serif';
 
 const image = new Image();
 
@@ -104,7 +174,7 @@ function setFrameHeight() {
     window.parent.postMessage({
         isStreamlitMessage: true,
         type: "streamlit:setFrameHeight",
-        height: document.body.scrollHeight + 20
+        height: document.body.scrollHeight + 4
     }, "*");
 }
 
@@ -120,8 +190,15 @@ function boxHeight(box) {
     return box.y_max - box.y_min;
 }
 
+// Sizes on the canvas are in image pixels; this converts screen pixels
+// so lines and labels look the same on small and large images.
+function screenScale() {
+    const rect = canvas.getBoundingClientRect();
+    return rect.width > 0 ? canvas.width / rect.width : 1;
+}
+
 function handleRadius() {
-    return Math.max(6, Math.min(12, canvas.width / 180));
+    return 5 * screenScale();
 }
 
 function getHandles(box) {
@@ -141,52 +218,51 @@ function isAiSuggestion(box) {
 function drawBox(box, index) {
     const selected = index === selectedIndex;
     const suggestion = isAiSuggestion(box);
-    const color = selected ? "#00cc66" : (suggestion ? "#ffb000" : "#ff3030");
+    const color = selected ? SELECTED : (suggestion ? SUGGESTED : SAVED);
+    const scale = screenScale();
+
+    // A thin dark outline under each line keeps it visible on light images.
+    ctx.setLineDash(suggestion && !selected ? [7 * scale, 4 * scale] : []);
+    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+    ctx.lineWidth = 3.5 * scale;
+    ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(2, canvas.width / 400);
-    ctx.setLineDash(suggestion ? [6, 4] : []);
-    ctx.strokeRect(
-        box.x_min,
-        box.y_min,
-        boxWidth(box),
-        boxHeight(box)
-    );
+    ctx.lineWidth = 2 * scale;
+    ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
     ctx.setLineDash([]);
 
     const labelText = box.label || box.class_name;
 
     if (labelText) {
         const label = String(labelText);
-        const fontSize = Math.max(12, canvas.width / 90);
+        const fontSize = 12 * scale;
 
-        ctx.font = `${fontSize}px Arial`;
-        const labelWidth = ctx.measureText(label).width + 10;
-        const labelHeight = fontSize + 6;
-        const labelY = Math.max(0, box.y_min - labelHeight);
+        ctx.font = `600 ${fontSize}px ${LABEL_FONT}`;
+        const padding = 5 * scale;
+        const labelWidth = ctx.measureText(label).width + padding * 2;
+        const labelHeight = fontSize + padding * 1.4;
+        const labelY = box.y_min - labelHeight >= 0 ? box.y_min - labelHeight : box.y_min;
 
         ctx.fillStyle = color;
         ctx.fillRect(box.x_min, labelY, labelWidth, labelHeight);
 
-        // Dark text reads better on the amber suggestion label.
-        ctx.fillStyle = suggestion && !selected ? "#000000" : "#ffffff";
-        ctx.fillText(label, box.x_min + 5, labelY + fontSize);
+        // White on magenta, dark on cyan and white.
+        ctx.fillStyle = suggestion && !selected ? "#FFFFFF" : INK;
+        ctx.textBaseline = "middle";
+        ctx.fillText(label, box.x_min + padding, labelY + labelHeight / 2 + 0.5 * scale);
+        ctx.textBaseline = "alphabetic";
     }
 
     if (selected) {
         const radius = handleRadius();
 
         getHandles(box).forEach(handle => {
-            ctx.fillStyle = "#ffffff";
-            ctx.strokeStyle = "#00a653";
-            ctx.lineWidth = 2;
+            ctx.fillStyle = SELECTED;
+            ctx.strokeStyle = INK;
+            ctx.lineWidth = 1.5 * scale;
             ctx.beginPath();
-            ctx.rect(
-                handle.x - radius,
-                handle.y - radius,
-                radius * 2,
-                radius * 2
-            );
+            ctx.rect(handle.x - radius, handle.y - radius, radius * 2, radius * 2);
             ctx.fill();
             ctx.stroke();
         });
@@ -202,9 +278,10 @@ function redraw() {
     boxes.forEach((box, index) => drawBox(box, index));
 
     if (currentBox) {
-        ctx.strokeStyle = "#00a6ff";
-        ctx.lineWidth = Math.max(2, canvas.width / 400);
-        ctx.setLineDash([6, 4]);
+        const scale = screenScale();
+        ctx.strokeStyle = SELECTED;
+        ctx.lineWidth = 1.5 * scale;
+        ctx.setLineDash([5 * scale, 4 * scale]);
         ctx.strokeRect(
             currentBox.x_min,
             currentBox.y_min,
@@ -216,8 +293,8 @@ function redraw() {
 
     deleteButton.disabled = selectedIndex < 0;
     statusElement.textContent = selectedIndex < 0
-        ? "No box selected. Draw a new box or select an existing one."
-        : `Selected box ${selectedIndex + 1} of ${boxes.length}.`;
+        ? `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"}. Select one to move, resize or delete it (Delete key works too).`
+        : `Box ${selectedIndex + 1} of ${boxes.length} selected.`;
 }
 
 function getCoordinates(event) {
@@ -236,7 +313,7 @@ function getCoordinates(event) {
 }
 
 function findHandle(point, box) {
-    const radius = handleRadius() * 1.6;
+    const radius = handleRadius() * 1.8;
 
     for (const handle of getHandles(box)) {
         if (
@@ -470,6 +547,17 @@ canvas.addEventListener("keydown", event => {
     }
 });
 
+// Line widths depend on the displayed size, so redraw when it changes.
+new ResizeObserver(() => {
+    redraw();
+    setFrameHeight();
+}).observe(canvas);
+
+// Box labels use Archivo; redraw once it has loaded.
+if (document.fonts && document.fonts.load) {
+    document.fonts.load(`600 12px ${LABEL_FONT}`).then(redraw).catch(() => {});
+}
+
 function render(args) {
     const nextImageData = args.image_data;
 
@@ -493,7 +581,7 @@ function render(args) {
 
         image.onerror = function() {
             imageLoaded = false;
-            statusElement.textContent = "Could not load image.";
+            statusElement.textContent = "Could not load the image.";
         };
 
         image.src = imageData;

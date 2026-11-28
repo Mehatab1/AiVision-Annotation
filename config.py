@@ -32,8 +32,8 @@ THUMBNAIL_SIZE = (480, 320)
 # 0.25 stays for the COCO model, as evaluated on COCO.
 AI_DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
 
-APP_TITLE = "AI Image Annotation Platform"
-APP_VERSION = "0.2.0"
+APP_TITLE = "VisionLab"
+APP_VERSION = "0.3.0"
 
 for directory in [
     UPLOAD_DIR,
