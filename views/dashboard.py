@@ -187,7 +187,7 @@ else:
                 if thumbnail.exists():
                     st.image(
                         str(thumbnail),
-                        use_container_width=True,
+                        width="stretch",
                     )
 
                 st.markdown(

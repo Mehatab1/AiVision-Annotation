@@ -139,7 +139,7 @@ confidence_threshold = st.slider(
 run_detection = st.button(
     "Run AI Detection",
     type="primary",
-    use_container_width=True
+    width="stretch"
 )
 
 if run_detection:
@@ -224,14 +224,14 @@ if output is not None and review_image_id == selected_image_id:
         st.markdown("**Original image**")
         st.image(
             original_image,
-            use_container_width=True
+            width="stretch"
         )
 
     with col2:
         st.markdown("**AI predictions**")
         st.image(
             annotated_image,
-            use_container_width=True
+            width="stretch"
         )
 
     # --------------------------------------------------
@@ -265,7 +265,7 @@ if output is not None and review_image_id == selected_image_id:
 
         st.dataframe(
             prediction_rows,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 

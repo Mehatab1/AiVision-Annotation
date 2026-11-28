@@ -271,7 +271,7 @@ if classes:
                 "Open",
                 key="open_class_image",
                 on_click=open_class_image,
-                use_container_width=True
+                width="stretch"
             )
 
     else:
@@ -422,7 +422,7 @@ manual_session = bool(open_session and open_session["mode"] == "manual")
 st.image(
     image_bytes,
     caption=selected_record["original_name"],
-    use_container_width=True
+    width="stretch"
 )
 
 
@@ -626,7 +626,7 @@ with ai_col1:
 with ai_col2:
     run_ai = st.button(
         "🤖 Suggest boxes with AI",
-        use_container_width=True,
+        width="stretch",
         disabled=manual_session or not ai_ready,
         help="Switched off during a manual timed session." if manual_session else None,
     )
@@ -998,7 +998,7 @@ if draft_boxes and len(selected_classes) == len(draft_boxes):
     if st.button(
         "Save All New Annotations",
         type="primary",
-        use_container_width=True
+        width="stretch"
     ):
         counts = {}
         duplicate_count = 0
@@ -1060,7 +1060,7 @@ if saved_annotations:
             }
             for item in saved_annotations
         ],
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 

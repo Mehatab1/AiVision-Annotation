@@ -106,7 +106,7 @@ for index, project in enumerate(projects):
                     key=f"open_project_{project['project_id']}",
                     on_click=open_project,
                     args=(project["project_id"],),
-                    use_container_width=True,
+                    width="stretch",
                 )
 
 st.divider()
@@ -134,7 +134,7 @@ if labels:
             for label in labels
         ],
         hide_index=True,
-        use_container_width=True,
+        width="stretch",
     )
 else:
     st.info("This project has no labels yet. Add the first one below.")
