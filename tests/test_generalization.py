@@ -190,3 +190,96 @@ def test_threshold_sweep_finds_the_best_confidence():
     # The lowest threshold that already drops the 0.03 false positive.
     assert sweep["best_threshold"] == 0.04
     assert sweep["best_f1"] == pytest.approx(1.0)
+
+
+def _summary_inputs():
+    gpu = {"python": "3.11", "torch": "2.9.1", "ultralytics": "8.4.220", "gpu": "NVIDIA RTX A6000"}
+    cpu = {"python": "3.12", "torch": "2.9.0", "ultralytics": "8.4.220"}
+
+    def manifest(title, environment):
+        return {"title": title, "domain": "d", "classes": ["a"], "descriptions": {},
+                "source": "s", "licence": "l", "environment": environment,
+                "test": {"images": 1, "objects": 1}}
+
+    def run(dataset):
+        return {"dataset": dataset, "method": "names", "run": "text_names", "shots": None,
+                "seed": None, "mAP50": 0.5, "mAP50_95": 0.3, "precision": 0.5, "recall": 0.5,
+                "f1": 0.5, "best_f1": 0.6, "best_threshold": 0.05}
+
+    return gpu, cpu, manifest, run
+
+
+def test_summary_names_the_machine_of_each_dataset(tmp_path):
+    import argparse
+
+    script = _load_summary_script()
+    gpu, cpu, manifest, run = _summary_inputs()
+    args = argparse.Namespace(conf=0.001, operating_conf=0.25)
+
+    script.write_summary(tmp_path / "one", {"a": manifest("A", gpu), "b": manifest("B", gpu)},
+                         [run("a"), run("b")], args, cpu)
+    same = (tmp_path / "one" / "summary.md").read_text()
+    assert "UTC on NVIDIA RTX A6000." in same
+    assert "Python 3.11, torch 2.9.1, ultralytics 8.4.220." in same
+
+    script.write_summary(tmp_path / "two", {"a": manifest("A", gpu), "b": manifest("B", cpu)},
+                         [run("a"), run("b")], args, cpu)
+    mixed = (tmp_path / "two" / "summary.md").read_text()
+    assert "(machines per dataset under Reproduce)" in mixed
+    assert "- A: NVIDIA RTX A6000, Python 3.11, torch 2.9.1" in mixed
+    assert "- B: CPU, Python 3.12, torch 2.9.0" in mixed
+
+
+def _load_prepare_script():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "prepare_datasets.py"
+    spec = importlib.util.spec_from_file_location("prepare_datasets", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _zip_with(files):
+    import io
+    import zipfile
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for name, content in files.items():
+            if content is None:
+                image = io.BytesIO()
+                Image.new("RGB", (100, 50)).save(image, format="JPEG")
+                content = image.getvalue()
+            archive.writestr(name, content)
+
+    buffer.seek(0)
+    return zipfile.ZipFile(buffer)
+
+
+def test_read_yolo_supports_both_folder_layouts():
+    prepare = _load_prepare_script()
+
+    ultralytics_layout = _zip_with({
+        "images/val/a.jpg": None,
+        "labels/val/a.txt": "0 0.5 0.5 0.2 0.4\n",
+        "images/train/b.jpg": None,
+    })
+    entries, skipped = prepare.read_yolo(ultralytics_layout, {}, "val")
+    assert [(e[0], e[2], e[3]) for e in entries] == [("a.jpg", 100, 50)]
+    assert len(entries[0][4]) == 1 and skipped == 0
+
+    roboflow_layout = _zip_with({
+        "unified/u_x/test/images/a.jpg": None,
+        "unified/u_x/test/labels/a.txt": "1 0.5 0.5 0.2 0.4\n",
+        "unified/u_x/test/images/empty.jpg": None,
+        "unified/u_x/train/images/b.jpg": None,
+    })
+    spec = {"images_dir": "unified/u_x/{split}/images", "labels_dir": "unified/u_x/{split}/labels"}
+    entries, _ = prepare.read_yolo(roboflow_layout, spec, "test")
+    assert [e[0] for e in entries] == ["a.jpg", "empty.jpg"]
+    assert [len(e[4]) for e in entries] == [1, 0]  # images without boxes stay in

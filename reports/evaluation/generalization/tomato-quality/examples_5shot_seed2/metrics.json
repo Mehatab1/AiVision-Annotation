@@ -1,0 +1,102 @@
+{
+  "dataset": "Tomato ripeness and rot (tomato-quality)",
+  "created": "2026-11-28T07:21:50.750682+00:00",
+  "settings": {
+    "ground_truth": "/tmp/val/docker-run/data/eval/tomato-quality/test/instances.json",
+    "ground_truth_sha256": "001b03fbbc9752fe63998da11984a7510438b468eaf4a5aee0e8079db4c8c5fd",
+    "model": "/tmp/val/docker-run/models/yoloe-26l-seg.pt",
+    "model_sha256": "a612d2d505f24e14d87ec82d688b823b6cb600646664f16125ce6c84ce360da9",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "class-agnostic (as in the app), IoU 0.7",
+    "method": "example boxes (5-shot, seed 2)",
+    "shots": 5,
+    "seed": 2,
+    "example_boxes": {
+      "raw": 5,
+      "half_ripe": 5,
+      "ripe": 5,
+      "rotten": 5
+    },
+    "example_images": 7,
+    "command": "python scripts/evaluate_generalization.py --datasets tomato-quality --methods examples --shots 5 --seeds 2"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "torch": "2.9.0+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": false
+  },
+  "data": {
+    "images": 86,
+    "objects": 768,
+    "crowd_regions": 0,
+    "classes_with_objects": 4,
+    "classes_unknown_to_model": [],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.2454266006141204,
+    "mAP50": 0.27391161718247603,
+    "mAP75": 0.269296710480618,
+    "precision": 0.4375,
+    "recall": 0.15494791666666666,
+    "f1": 0.22884615384615384,
+    "mean_iou_true_positives": 0.9291197209552577,
+    "tp": 119,
+    "fp": 153,
+    "fn": 649
+  },
+  "pycocotools": {
+    "AP50_95": 0.2454266006141204,
+    "AP50": 0.2739116171824761,
+    "AP75": 0.269296710480618,
+    "AP_small": 0.006201146430432516,
+    "AP_medium": 0.2548847748051267,
+    "AP_large": 0.3123408769448373,
+    "AR1": 0.1076690868675019,
+    "AR10": 0.4068808298612355,
+    "AR100": 0.45199287910571206,
+    "AR_small": 0.11666666666666667,
+    "AR_medium": 0.4374760658640408,
+    "AR_large": 0.46875
+  },
+  "recall_by_size": {
+    "small": {
+      "objects": 6,
+      "missed": 6,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 742,
+      "missed": 629,
+      "recall": 0.15229110512129385
+    },
+    "large": {
+      "objects": 20,
+      "missed": 14,
+      "recall": 0.30000000000000004
+    }
+  },
+  "error_types": {
+    "false_positives": {
+      "wrong class": 146,
+      "background": 7
+    },
+    "false_negatives": {
+      "wrong class": 146,
+      "below confidence threshold": 277,
+      "not detected": 225,
+      "poor localisation": 1
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 1098.2900300000438,
+    "mean": 1107.8665495411797
+  },
+  "predictions": 899,
+  "predictions_of_classes_not_in_dataset": {},
+  "failure_images": []
+}

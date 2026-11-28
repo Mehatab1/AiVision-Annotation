@@ -27,7 +27,8 @@ THUMBNAIL_SIZE = (480, 320)
 
 # Where the AI confidence slider starts, per AI mode. The open-vocabulary
 # model gives low scores on unfamiliar images: across the test domains in
-# reports/evaluation/generalization the mean F1 was highest at 0.05.
+# reports/evaluation/generalization the mean F1 of the 10-example runs was
+# highest at 0.05.
 # 0.25 stays for the COCO model, as evaluated on COCO.
 AI_DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
 

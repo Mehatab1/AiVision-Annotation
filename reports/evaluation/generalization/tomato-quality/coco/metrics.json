@@ -1,0 +1,134 @@
+{
+  "dataset": "Tomato ripeness and rot (tomato-quality)",
+  "created": "2026-11-28T07:08:08.600972+00:00",
+  "settings": {
+    "ground_truth": "/tmp/val/docker-run/data/eval/tomato-quality/test/instances.json",
+    "ground_truth_sha256": "001b03fbbc9752fe63998da11984a7510438b468eaf4a5aee0e8079db4c8c5fd",
+    "model": "/tmp/val/docker-run/models/yolo11n.pt",
+    "model_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25,
+    "operating_point_iou": 0.5,
+    "nms": "per class (Ultralytics default, IoU 0.7)",
+    "method": "COCO detector (fixed classes)",
+    "command": "python scripts/evaluate_generalization.py --datasets tomato-quality --methods coco"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "torch": "2.9.0+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": false
+  },
+  "data": {
+    "images": 86,
+    "objects": 768,
+    "crowd_regions": 0,
+    "classes_with_objects": 4,
+    "classes_unknown_to_model": [
+      "raw",
+      "half_ripe",
+      "ripe",
+      "rotten"
+    ],
+    "size_mismatches": []
+  },
+  "metrics": {
+    "mAP50_95": 0.0,
+    "mAP50": 0.0,
+    "mAP75": 0.0,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_iou_true_positives": 0.0,
+    "tp": 0,
+    "fp": 0,
+    "fn": 768
+  },
+  "pycocotools": null,
+  "recall_by_size": {
+    "small": {
+      "objects": 6,
+      "missed": 6,
+      "recall": 0.0
+    },
+    "medium": {
+      "objects": 742,
+      "missed": 742,
+      "recall": 0.0
+    },
+    "large": {
+      "objects": 20,
+      "missed": 20,
+      "recall": 0.0
+    }
+  },
+  "error_types": {
+    "false_positives": {},
+    "false_negatives": {
+      "not detected": 768
+    }
+  },
+  "speed_ms_per_image": {
+    "median": 110.4798410000285,
+    "mean": 100.57598352941702
+  },
+  "predictions": 0,
+  "predictions_of_classes_not_in_dataset": {
+    "donut": 510,
+    "oven": 58,
+    "remote": 73,
+    "laptop": 21,
+    "person": 144,
+    "dining table": 112,
+    "knife": 68,
+    "cell phone": 10,
+    "hot dog": 102,
+    "carrot": 135,
+    "orange": 397,
+    "pizza": 7,
+    "fork": 10,
+    "sports ball": 216,
+    "frisbee": 45,
+    "airplane": 242,
+    "tv": 57,
+    "bird": 54,
+    "car": 47,
+    "sink": 43,
+    "clock": 13,
+    "banana": 128,
+    "surfboard": 2,
+    "bowl": 22,
+    "apple": 224,
+    "keyboard": 19,
+    "bench": 14,
+    "microwave": 22,
+    "scissors": 19,
+    "bed": 6,
+    "toothbrush": 11,
+    "book": 5,
+    "toilet": 2,
+    "motorcycle": 1,
+    "baseball glove": 2,
+    "baseball bat": 7,
+    "bottle": 5,
+    "cake": 33,
+    "spoon": 26,
+    "boat": 8,
+    "refrigerator": 7,
+    "cup": 3,
+    "mouse": 3,
+    "traffic light": 7,
+    "vase": 7,
+    "tie": 1,
+    "teddy bear": 2,
+    "tennis racket": 1,
+    "broccoli": 2
+  },
+  "failure_images": [
+    "20_def__dataset-122-_jpg.rf.e261f1df016d1c97517b9108a2f43dac.jpg",
+    "22_def__dataset-126-_jpg.rf.be381e744370a93ea8aa3ef0c6f7dd00.jpg",
+    "39_def__dataset-214-_jpg.rf.73610289fdaeb9e6929753618e479076.jpg",
+    "83_def__dataset-70-_jpg.rf.090ee792ed0202c5dcd3bf9f0c53aa01.jpg"
+  ]
+}

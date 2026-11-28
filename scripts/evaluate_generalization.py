@@ -21,7 +21,7 @@ Methods (the same ones the Annotate page offers):
     python scripts/evaluate_generalization.py --summary-only   # rebuild tables from saved runs
 
 Besides mAP, each run is scored at every confidence from 0.01 to 0.95,
-because the app's default (0.25) is not the best setting everywhere:
+because no single confidence is the best setting everywhere:
 the summary reports the best F1 and the confidence where it occurs,
 which tells a user where to put the slider for that kind of image.
 """
@@ -254,11 +254,16 @@ def write_summary(out, manifests, runs, args, environment):
 
         return lines
 
+    # Datasets added later (partial runs) may have run on another machine.
+    environments = {name: m.get("environment", environment) for name, m in manifests.items()}
+    machines = {e.get("gpu") or "CPU" for e in environments.values()}
+    where = f"on {machines.pop()}" if len(machines) == 1 else "(machines per dataset under Reproduce)"
+
     lines = [
         "# Generalisation: AI suggestions on new image types and classes",
         "",
-        f"Generated {datetime.now(timezone.utc).isoformat()[:19]} UTC on "
-        f"{environment.get('gpu', 'CPU')}. Each dataset is evaluated on its own "
+        f"Generated {datetime.now(timezone.utc).isoformat()[:19]} UTC {where}. "
+        "Each dataset is evaluated on its own "
         "validation/test images; example boxes come only from its training split.",
         "",
         "## mAP@0.5",
@@ -329,10 +334,19 @@ def write_summary(out, manifests, runs, args, environment):
         "python scripts/evaluate_generalization.py",
         "```",
         "",
-        f"Python {environment.get('python')}, torch {environment.get('torch')}, "
-        f"ultralytics {environment.get('ultralytics')}.",
-        "",
     ]
+
+    def software(env):
+        return (f"Python {env.get('python')}, torch {env.get('torch')}, "
+                f"ultralytics {env.get('ultralytics')}")
+
+    if len({json.dumps(e, sort_keys=True) for e in environments.values()}) == 1:
+        lines += [f"{software(next(iter(environments.values())))}.", ""]
+    else:
+        lines += [
+            f"- {manifests[name]['title']}: {env.get('gpu') or 'CPU'}, {software(env)}"
+            for name, env in environments.items()
+        ] + [""]
 
     (out / "summary.md").write_text("\n".join(lines))
     return out / "summary.md"
@@ -368,6 +382,9 @@ def main():
 
             for run_dir in sorted((Path(args.out) / name).glob("*/metrics.json")):
                 runs.append(run_record(name, run_dir.parent, ground_truths))
+                manifests[name].setdefault(
+                    "environment", json.loads(run_dir.read_text()).get("environment")
+                )
 
         print(f"Summary: {write_summary(args.out, manifests, runs, args, _environment())}")
         return
@@ -380,10 +397,11 @@ def main():
         detector = OpenVocabDetector()
 
     manifests, runs = {}, []
+    environment = _environment()
 
     for name in datasets:
         manifest, dataset_runs = run_dataset(name, args, detector)
-        manifests[name] = manifest
+        manifests[name] = {**manifest, "environment": environment}
         runs += dataset_runs
 
     # A partial run (some datasets or methods) only adds to an existing summary.
@@ -393,9 +411,14 @@ def main():
         previous = json.loads(summary_json.read_text())
         done = {(r["dataset"], r["run"]) for r in runs}
         runs = [r for r in previous["runs"] if (r["dataset"], r["run"]) not in done] + runs
-        manifests = {**previous["datasets"], **manifests}
+        # Earlier datasets keep the machine they ran on.
+        earlier = {
+            name: {"environment": previous["environment"], **manifest}
+            for name, manifest in previous["datasets"].items()
+        }
+        manifests = {**earlier, **manifests}
 
-    path = write_summary(args.out, manifests, runs, args, _environment())
+    path = write_summary(args.out, manifests, runs, args, environment)
     print(f"Summary: {path}")
 
 

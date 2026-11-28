@@ -6,8 +6,8 @@ detector that suggests boxes you can accept, correct or reject.
 Annotations are stored in SQLite and exported as COCO JSON and YOLO
 labels together with the images. The project also includes a
 reproducible evaluation (mAP, IoU, precision, recall) on COCO and on
-five non-COCO domains, and a way to measure how much time the AI
-suggestions save.
+six non-COCO domains, including fruit quality, and a way to measure how
+much time the AI suggestions save.
 
 Built for the *AI Vision* course project at SRH University Heidelberg.
 
@@ -160,12 +160,12 @@ Your own annotations can be evaluated the same way from an export:
 
 ### New image types and new classes
 
-To check that the AI still helps outside COCO, five small public
+To check that the AI still helps outside COCO, six small public
 datasets from other domains are evaluated on their own test images,
 with example boxes taken only from their training images:
 
 ```bash
-python scripts/prepare_datasets.py          # ~130 MB download, once
+python scripts/prepare_datasets.py          # ~530 MB download, once
 python scripts/evaluate_generalization.py   # a few minutes on a GPU
 ```
 
@@ -179,10 +179,15 @@ mAP@0.5 from [`reports/evaluation/generalization/summary.md`](reports/evaluation
 | Brain tumour (MRI) | 0.000 | 0.305 | 0.683 |
 | African wildlife (animals) | 0.446 | 0.604 | 0.649 |
 | BCCD blood cells (microscopy) | 0.000 | 0.171 | 0.221 |
+| Tomato ripeness and rot (food quality) | 0.000 | 0.101 | 0.341 |
 
 The COCO model cannot find anything it was not trained on. A few
 example boxes per class work best on new domains; dense, tiny objects
-(blood cells) remain hard. On unfamiliar images the open-vocabulary
+(blood cells) remain hard. Quality grades are the other hard case: the
+AI finds the tomatoes (AP@0.5 0.95 with 10 example boxes when ripeness
+is ignored) but often gives the wrong grade, especially *rotten*; see
+[`class_agnostic.md`](reports/evaluation/generalization/tomato-quality/class_agnostic.md)
+(`python scripts/class_agnostic_map.py tomato-quality`). On unfamiliar images the open-vocabulary
 scores are low, so the app starts the confidence slider at 0.05 for
 *Your labels* and *Your example boxes* (0.25 for the COCO model); the
 summary also lists the best confidence per dataset.
@@ -208,7 +213,7 @@ The tests cover the database and its migrations (including moving a
 single-project database into projects), per-project labels, image types
 (TIFF, BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation),
 AI suggestion handling, prompt building and example selection, the YOLOE
-wrapper with the real model (skipped when the model files are missing),
+wrapper with the real model (skipped when CLIP or the model files are missing),
 export formats (including loading the COCO file with pycocotools), the
 metrics (checked against pycocotools to 1e-6), the evaluation pipeline,
 dataset conversion and the effort statistics.
@@ -244,6 +249,6 @@ canvas_test.py
 
 Ultralytics YOLO is licensed under AGPL-3.0, which applies to software
 that includes it; the four Ultralytics datasets used in the evaluation
-are AGPL-3.0 too, BCCD is MIT. That is fine for this course project; a commercial
+are AGPL-3.0 too, BCCD is MIT and the tomato data CC BY 4.0. That is fine for this course project; a commercial
 closed-source product would need an Ultralytics enterprise licence or a
 different detector.

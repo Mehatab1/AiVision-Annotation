@@ -45,6 +45,7 @@ SEED = 42
 
 ULTRALYTICS = "https://github.com/ultralytics/assets/releases/download/v0.0.0"
 BCCD_COMMIT = "d272fb14cdff6e473fafeeeba32aba5f560e9e43"
+TOMATO_REVISION = "91481266b3674f4eec31e72310888321d0e102f2"
 
 # domain, source, licence notes, splits, and an optional plain-English
 # description per class (what a user might type as the AI description).
@@ -114,6 +115,34 @@ DATASETS = {
         "descriptions": {"buffalo": "african buffalo"},
         "licence": "AGPL-3.0 (Ultralytics dataset)",
     },
+    # Fruit quality: the "Tomato Defects" part of a merged tomato dataset
+    # (~400 MB zip; only this part is used). Roboflow folder layout.
+    "tomato-quality": {
+        "title": "Tomato ripeness and rot",
+        "domain": "food quality (fruit ripeness, rot)",
+        "url": (
+            "https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection/"
+            f"resolve/{TOMATO_REVISION}/tomato_unified_detection.zip"
+        ),
+        "sha256": "a2db36336cd2bd6ed298f41756659d75419b1e21409d89583a8f19f62ebdcbd4",
+        "format": "yolo",
+        "images_dir": "unified/u_defects/{split}/images",
+        "labels_dir": "unified/u_defects/{split}/labels",
+        "names": ["raw", "half_ripe", "ripe", "rotten"],
+        "test": "test",
+        "reference": "train",
+        "descriptions": {
+            "raw": "unripe green tomato",
+            "half_ripe": "half-ripe tomato",
+            "ripe": "ripe red tomato",
+            "rotten": "rotten tomato",
+        },
+        "licence": (
+            "CC BY 4.0 (Tomato Defects, Roboflow Universe "
+            "universitas-hasanuddin-lq2k8/tomato-defects-80syu, "
+            "via ParsaVictor/tomato-ripeness-detection)"
+        ),
+    },
 }
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
@@ -155,12 +184,20 @@ def _image_size(data):
 
 
 def read_yolo(archive, spec, split):
-    """[(file_name, bytes, width, height, boxes)] for one YOLO split."""
+    """[(file_name, bytes, width, height, boxes)] for one YOLO split.
+
+    Folders default to the Ultralytics layout (images/<split>,
+    labels/<split>); a dataset can set images_dir / labels_dir, e.g. the
+    Roboflow layout <split>/images.
+    """
+
+    images_dir = spec.get("images_dir", "images/{split}").format(split=split)
+    labels_dir = spec.get("labels_dir", "labels/{split}").format(split=split)
 
     names = archive.namelist()
     images = sorted(
         n for n in names
-        if PurePosixPath(n).parent == PurePosixPath(f"images/{split}")
+        if PurePosixPath(n).parent == PurePosixPath(images_dir)
         and PurePosixPath(n).suffix.lower() in IMAGE_SUFFIXES
     )
 
@@ -170,7 +207,7 @@ def read_yolo(archive, spec, split):
     for image_name in images:
         data = archive.read(image_name)
         width, height = _image_size(data)
-        label_name = f"labels/{split}/{PurePosixPath(image_name).stem}.txt"
+        label_name = f"{labels_dir}/{PurePosixPath(image_name).stem}.txt"
         text = archive.read(label_name).decode() if label_name in names else ""
         boxes, bad = yolo_boxes(text, width, height)
         skipped += bad

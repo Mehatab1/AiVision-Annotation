@@ -52,7 +52,7 @@ questions this project answers are:
 | Traceability | Every box stores `source` (`manual`, `ai`, `ai_corrected`), confidence and model with prompt type (e.g. `yoloe-26l-seg/examples`) | Measures how useful each kind of AI help was |
 | Progress | Pending / In Progress / Completed per image | Export of finished images only |
 | Export | One zip per project: original images + COCO JSON + YOLO labels and `data.yaml`, all project labels in a fixed order | COCO for evaluation tools, YOLO for training |
-| Evaluation | COCO baseline plus five non-COCO domains, fixed seeds and checksums | Required: reproducible mAP/IoU, and evidence of generalisation |
+| Evaluation | COCO baseline plus six non-COCO domains (one of them fruit quality), fixed seeds and checksums | Required: reproducible mAP/IoU, and evidence of generalisation |
 | Effort | Timed sessions, manual vs AI-assisted, per project | Required: measure effort saved |
 | Deployment | Docker Compose, one command; models downloaded and checksummed at build | Required: one-command start |
 
@@ -196,7 +196,7 @@ found but below the 0.25 cut-off.
 
 ### 6.2 Generalisation to new image types and classes
 
-**Data.** Five public datasets from domains COCO does not cover, each
+**Data.** Six public datasets from domains COCO does not cover, each
 evaluated on its own validation or test images (at most 100, seed 42).
 Example boxes come only from the dataset's training split.
 
@@ -207,11 +207,12 @@ Example boxes come only from the dataset's training split.
 | Signatures [8] | scanned documents | signature | 35 / 35 |
 | Medical pills [8] | products | pill | 23 / 399 |
 | African wildlife [8] | animals | buffalo, elephant, rhino, zebra | 100 / 163 |
+| Tomato ripeness and rot [13] | food quality, close-up photos of tomatoes | raw (unripe), half_ripe, ripe, rotten | 86 / 768 |
 
 **Methods** (the options of the Annotate page): the COCO model; YOLOE
 with the class names as text prompts; YOLOE with a plain-English
 description where the name is an abbreviation or unclear (RBC → red
-blood cell); YOLOE with 1, 5 or 10 example boxes per class, averaged
+blood cell, raw → unripe green tomato); YOLOE with 1, 5 or 10 example boxes per class, averaged
 over three random choices of examples.
 
 **Results** (`reports/evaluation/generalization/summary.md`). mAP@0.5:
@@ -223,24 +224,28 @@ over three random choices of examples.
 | Signatures | 0.000 | 0.305 | 0.530 | 0.698 | 0.880 | 0.927 |
 | Medical pills | 0.000 | 0.914 | – | 0.941 | 0.942 | 0.931 |
 | African wildlife | 0.446 | 0.604 | 0.623 | 0.514 | 0.603 | 0.649 |
+| Tomato ripeness and rot | 0.000 | 0.101 | 0.403 | 0.265 | 0.269 | 0.341 |
 
 Best F1 over confidence thresholds (what an annotator gets with the
 slider set well), 10 example boxes per class: signatures 0.91, pills
-0.87, wildlife 0.78, brain tumour 0.70, blood cells 0.24 (means over
-three example choices).
+0.87, wildlife 0.78, brain tumour 0.70, tomato ripeness 0.51, blood
+cells 0.24 (means over three example choices).
 
 **Findings.**
 
 - **A fixed-class model does not generalise.** YOLO11n scores 0 on
   every domain without COCO classes; on wildlife it only finds the two
-  COCO classes (elephant, zebra).
+  COCO classes (elephant, zebra), and it boxes tomatoes as "donut",
+  "orange" or "apple".
 - **Text prompts help where the class has a common name** (pills,
   wildlife including buffalo and rhino) and less on specialised images
   (MRI, microscopy). A description helped on signatures ("handwritten
-  signature": 0.305 → 0.530) but not everywhere: "red blood cell" was
-  worse than "RBC". Descriptions are worth trying, not a guaranteed gain.
+  signature": 0.305 → 0.530) and a lot on tomatoes, whose class names
+  (raw, half_ripe) mean little on their own (0.101 → 0.403), but not
+  everywhere: "red blood cell" was worse than "RBC". Descriptions are
+  worth trying, not a guaranteed gain.
 - **A few example boxes are the most reliable help** on new domains:
-  with 5–10 boxes per class mAP@0.5 is 0.60–0.94 on four of five
+  with 5–10 boxes per class mAP@0.5 is 0.60–0.94 on four of six
   domains, without any training. The choice of examples matters with
   1 example (signatures: 0.30–0.90 depending on which one), much less
   with 10.
@@ -250,14 +255,24 @@ three example choices).
   here the class names did slightly better than examples (best F1 0.31
   vs 0.24). For such data the realistic route is to annotate a first
   batch and train a dedicated detector on the export.
+- **Quality grades: found, but often graded wrong.** On tomatoes the AI
+  finds the fruit well: with all four classes merged, AP@0.5 is 0.82
+  (class names) to 0.95 (10 example boxes). With the grade required it
+  is 0.10–0.40, and *rotten* has the lowest AP (0.02–0.31). Ripeness
+  stages differ only in colour and texture, which neither a word nor a
+  few averaged example boxes pin down reliably. For quality inspection
+  the AI is a good box finder, while the grade needs the annotator or a
+  model trained on the project's own labels
+  (`reports/evaluation/generalization/tomato-quality/class_agnostic.md`).
 - **Confidence scale.** On unfamiliar images the open-vocabulary scores
-  are low: the best threshold was 0.05 or lower in most runs, and the
-  mean F1 of the 10-example runs was 0.68 at 0.05 against 0.54 at
+  are low: the best threshold was 0.05 or lower in 46 of 65 runs, and
+  the mean F1 of the 10-example runs was 0.65 at 0.05 against 0.52 at
   0.25. The app therefore starts the slider at 0.05 for *Your labels*
   and *Your example boxes*, and at 0.25 for the COCO model.
 
 **Limits of this evaluation.** Small test sets (23–100 images), one
-run per setting on one GPU, descriptions written by the author, and
+run per setting (on one GPU; the tomato runs on CPU), descriptions
+written by the author, and
 mAP measured against each dataset's own labelling conventions (e.g.
 BCCD does not label every cell). The numbers show trends between
 methods rather than precise accuracy.
@@ -277,18 +292,25 @@ headline numbers here.
 
 ## 8. Testing and reproducibility
 
-- 110 automated tests (`pytest`): database, migrations (including a
+- 112 automated tests (`pytest`): database, migrations (including a
   single-project database moving into projects, and a failed rebuild
   leaving the table unchanged), per-project labels, image types (TIFF,
   BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
   suggestion handling, prompt building and example selection, the YOLOE
   wrapper with the real model, export formats (COCO loads in
   pycocotools), metrics against pycocotools, the evaluation pipeline,
-  dataset conversion and the effort statistics.
+  dataset conversion (both YOLO folder layouts) and the effort statistics.
 - Headless UI tests (Streamlit AppTest) on the GPU server: projects and
   labels, a 16-bit TIFF in its own project, and all three AI modes on
   real images (the fish the COCO model could not find is suggested as
-  "fish" by *Your labels*).
+  "fish" by *Your labels*). Repeated on a fresh clone of the pushed
+  branch on CPU: three new projects (wildlife, pills, a 16-bit TIFF MRI),
+  all three AI modes, corrections stored as `ai_corrected`, a timed
+  session and a per-project export that loads in pycocotools.
+- Independent rerun: 11 of the generalisation runs (signatures and
+  pills, all methods) repeated from a fresh clone on CPU matched the GPU
+  results within 0.0001 mAP@0.5, and the datasets rebuilt with the same
+  ground-truth checksums.
 - Models and datasets are downloaded by scripts that check SHA-256
   sums; dataset splits use fixed seeds; every report records the model
   and ground-truth hashes and the command that produced it.
@@ -307,7 +329,7 @@ reports are bind-mounted from the project folder.
   from any prompt. Future work: train a detector inside the app on the
   project's completed images (YOLOE fine-tuning or YOLO training on the
   export) and use it as the project's assistant.
-- **Confidence needs tuning per domain**: defaults come from five
+- **Confidence needs tuning per domain**: defaults come from six
   datasets; a project-specific default (learned from accepted vs
   rejected suggestions) would be better.
 - **Image formats**: no DICOM; multi-page TIFFs use the first page; the
@@ -315,12 +337,15 @@ reports are bind-mounted from the project folder.
   detected within one project.
 - **Boxes only**: no polygons, masks or keypoints, although YOLOE also
   predicts masks.
+- **Quality grading** (e.g. fruit): the AI finds the objects but not
+  their grade. Future work: train a project model on the completed
+  images, and masks so that a grade can follow from the defect area.
 - **Single user**: SQLite and one Streamlit process; the shared AI
   model is locked per call, so many simultaneous users would wait.
 - **Effort study** relies on one annotator; results are indicative.
 - **Export** has no train/validation split.
 - **Licences**: Ultralytics and the four Ultralytics datasets are
-  AGPL-3.0; BCCD is MIT.
+  AGPL-3.0; BCCD is MIT; the tomato data is CC BY 4.0.
 
 ## 11. References
 
@@ -336,3 +361,4 @@ reports are bind-mounted from the project folder.
 10. A. Paszke et al. *PyTorch: An Imperative Style, High-Performance Deep Learning Library*. NeurIPS 2019.
 11. Streamlit. https://streamlit.io
 12. Related annotation tools (not used or wrapped): CVAT (https://github.com/cvat-ai/cvat), Label Studio (https://labelstud.io).
+13. Tomato Defects dataset (Roboflow Universe, universitas-hasanuddin-lq2k8/tomato-defects-80syu), CC BY 4.0, as merged in ParsaVictor, *Unified Tomato Detection & Ripeness Dataset*, revision 9148126. https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection

@@ -1,0 +1,5 @@
+class,objects,model_knows_class,AP50_95,AP50,precision,recall,mean_iou,tp,fp,fn
+raw,186,False,0.0,0.0,0.0,0.0,0.0,0,0,186
+half_ripe,339,False,0.0,0.0,0.0,0.0,0.0,0,0,339
+ripe,196,False,0.0,0.0,0.0,0.0,0.0,0,0,196
+rotten,47,False,0.0,0.0,0.0,0.0,0.0,0,0,47
