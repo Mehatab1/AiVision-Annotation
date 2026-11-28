@@ -1,4 +1,4 @@
-# VisionLab: AI-assisted image annotation
+# VisionLab: general-purpose AI-assisted image annotation
 
 Project report, AI Vision course, SRH University Heidelberg.
 
@@ -9,19 +9,31 @@ Project report, AI Vision course, SRH University Heidelberg.
 ## 1. Problem
 
 Object detectors need images labelled with bounding boxes. Drawing
-every box by hand is slow and repetitive: a typical image has several
-objects, and each box needs a precise drag and a class choice. A
-pretrained detector already finds many everyday objects, so an
-annotator should only have to *check and fix* its output instead of
-starting from nothing. The question this project answers is how much
-of that work a small pretrained model can take over, and what still
-needs a person.
+every box by hand is slow and repetitive. A pretrained detector can
+propose boxes so that an annotator only has to *check and fix* them,
+but a detector trained on a fixed list of classes only helps when the
+images and classes are the ones it was trained on.
+
+The course requires a **general-purpose** annotation tool, like
+Roboflow: any image domain (street scenes, medical images, products,
+documents, animals), label sets defined by the users per project, and
+AI assistance that still helps on new image types and new classes. The
+questions this project answers are:
+
+1. Can one tool handle any image type and any label set without code
+   changes?
+2. How much does AI assistance help on domains and classes its models
+   were not trained for, and which kind of assistance works where?
+3. How much annotation time does it save?
 
 ## 2. Target users
 
 - Students and researchers building a small custom detection dataset
-  (tens to a few thousand images) without a labelling team.
-- Domain experts who know what to label but have little time.
+  (tens to a few thousand images) in their own domain, without a
+  labelling team.
+- Domain experts (medicine, inspection, documents) who know what to
+  label but have little time, and whose classes no pretrained model
+  knows by name.
 - Anyone who wants to run everything locally: no cloud upload of
   images, one command to start, standard export formats.
 
@@ -29,28 +41,30 @@ needs a person.
 
 | Need | Feature | Why this way |
 |---|---|---|
-| Upload and organise images | Dataset page, SHA-256 duplicate check, content-based format check, thumbnails, status filter | Prevents duplicate or broken files entering the dataset |
-| Annotate | Custom canvas component: draw, select, move, resize, delete | Needed precise pixel coordinates and box metadata that survives edits, which the stock drawable-canvas component did not give |
-| AI assistance | "Suggest boxes with AI" runs YOLO11n on the image; suggestions are drafts, not saved boxes | The annotator stays in control: nothing enters the dataset without being accepted |
-| Review and correct | Per-suggestion Accept / Reject, move/resize on the canvas, class dropdown | Requirement: accept, reject and correct individual predictions |
-| Traceability | Every box stores `source` (`manual`, `ai`, `ai_corrected`), confidence and model name | Makes it possible to measure how useful the AI was and to audit the dataset |
-| Classes | Model classes map to existing classes case-insensitively; a new class is created only when a suggestion is accepted | Avoids clutter from rejected suggestions and duplicates like `Dog` / `dog` |
-| Duplicate suggestions | Class-agnostic NMS in the app; suggestions overlapping existing boxes (IoU ≥ 0.7) are skipped | One object should not appear twice (e.g. cat 65% and dog 36% on the same kitten) |
-| Progress | Pending / In Progress / Completed status | Export of finished images only; dashboard counts |
-| Export | One zip: images + COCO JSON + YOLO labels and `data.yaml` | COCO for evaluation tools, YOLO for training with Ultralytics |
-| Evaluation | Scripts with fixed seed and checksums, metrics cross-checked with pycocotools | Requirement: reproducible mAP and IoU |
-| Effort | Timed sessions, manual vs AI-assisted | Requirement: measure effort saved |
-| Deployment | Docker Compose, single command | Requirement: one-command start |
+| Several datasets in one tool | **Projects**, each with its own images, labels, exports and timed sessions; sidebar picker on every page | One project per dataset or task, as in Roboflow; nothing leaks between projects |
+| User-defined labels | Labels are created per project (when the project is made, in the sidebar, or on the Projects page), renamed or deleted when unused; none are built in | Required: no hard-coded labels. Names are unique per project, ignoring case |
+| Any image type | JPEG (incl. phone MPO), PNG, WebP, TIFF, BMP; greyscale, 16-bit, transparent and multi-page images | Medical scans, microscopy and scanned documents are often TIFF or 16-bit; originals are stored and exported unchanged |
+| Annotate | Custom canvas: draw, select, move, resize, delete | Precise pixel coordinates and box metadata that survives edits |
+| AI that follows the project's labels | *Your labels*: an open-vocabulary detector (YOLOE-26l) looks for each label by name or by an optional AI description | Required: the AI must help with new classes. Suggestions use the project's label names |
+| AI for things words do not describe | *Your example boxes*: boxes already saved in the project, including on the current image, become visual prompts | Many domain classes (a defect, a cell type) have no good name for a text model |
+| Everyday objects | *Everyday objects (COCO)*: YOLO11n with 80 fixed classes | Fast and accurate when the classes happen to be COCO ones |
+| Review and correct | Each suggestion is a draft: Accept / Reject, move/resize on the canvas, change its label | Nothing enters the dataset without being accepted |
+| Traceability | Every box stores `source` (`manual`, `ai`, `ai_corrected`), confidence and model with prompt type (e.g. `yoloe-26l-seg/examples`) | Measures how useful each kind of AI help was |
+| Progress | Pending / In Progress / Completed per image | Export of finished images only |
+| Export | One zip per project: original images + COCO JSON + YOLO labels and `data.yaml`, all project labels in a fixed order | COCO for evaluation tools, YOLO for training |
+| Evaluation | COCO baseline plus five non-COCO domains, fixed seeds and checksums | Required: reproducible mAP/IoU, and evidence of generalisation |
+| Effort | Timed sessions, manual vs AI-assisted, per project | Required: measure effort saved |
+| Deployment | Docker Compose, one command; models downloaded and checksummed at build | Required: one-command start |
 
-Deliberately left out: polygon/mask annotation, multi-user accounts and
-model fine-tuning inside the app. They would add a lot of complexity
-without serving the core question.
+Deliberately left out: polygon/mask annotation, multi-user accounts,
+DICOM import and training a model inside the app (see section 10).
 
 ## 4. Architecture
 
 ```mermaid
 flowchart LR
-    U[Browser] -->|Streamlit| APP[app.py<br/>navigation]
+    U[Browser] -->|Streamlit| APP[app.py<br/>navigation, project picker]
+    APP --> P[Projects page]
     APP --> D[Dataset page]
     APP --> A[Annotate page]
     APP --> E[Export page]
@@ -58,14 +72,20 @@ flowchart LR
 
     A --> C[Canvas component<br/>HTML/JS]
     A --> S[ai_suggestions.py<br/>drafts, provenance]
-    S --> Y[detector.py<br/>YOLO11n, PyTorch]
+    A --> PR[prompts.py<br/>labels and saved boxes to prompts]
+    PR --> OV[open_vocab.py<br/>YOLOE-26l, text and visual prompts]
+    A --> Y[detector.py<br/>YOLO11n, COCO]
+    OV --> IM[imaging.py<br/>8-bit RGB copies]
+    Y --> IM
 
+    P --> PJ[projects.py]
     D --> ST[storage.py]
     A --> DB[annotation/database.py]
     E --> X[export/dataset_export.py]
     F --> SE[effort/sessions.py]
 
-    ST --> SQL[(SQLite<br/>database/annotations.db)]
+    PJ --> SQL[(SQLite<br/>database/annotations.db)]
+    ST --> SQL
     DB --> SQL
     X --> SQL
     SE --> SQL
@@ -73,72 +93,93 @@ flowchart LR
     X --> ZIP[(data/exports/*.zip)]
 
     subgraph Offline scripts
-        P[prepare_coco_subset.py] --> EV[evaluate.py]
+        DM[download_models.py]
+        PC[prepare_coco_subset.py] --> EV[evaluate.py]
+        PD[prepare_datasets.py] --> EG[evaluate_generalization.py]
+        EG --> EV
         EV --> M[evaluation/metrics.py]
-        EV --> Y
     end
 ```
 
 - **Frontend and backend** are one Streamlit process. Each page is a
-  script in `views/`; `app.py` sets up the page, creates tables and
-  keeps image status in sync.
-- **Canvas component** (`src/annotation/canvas_component/index.html`)
-  draws the image and boxes on an HTML canvas and returns box
-  coordinates in original image pixels. It keeps any extra fields on a
-  box when it is moved or resized, which is how an edited suggestion
-  still knows its original prediction.
-- **Detection** (`src/ai_detection/detector.py`) loads the YOLO weights
-  once per server process (`st.cache_resource`) and returns boxes in
-  image pixels. The same function is used by the app and by the
-  evaluation, so the evaluation measures exactly what users see.
-- **Storage** is SQLite plus files on disk. Tables:
+  script in `views/`. `app.py` creates and migrates the tables, keeps
+  image status in sync and draws the project picker; pages read the
+  current project from it (`src/project_context.py`).
+- **Canvas component** draws the image and boxes on an HTML canvas and
+  returns coordinates in original image pixels. Extra fields on a box
+  survive moves and resizes, which is how an edited suggestion still
+  knows its original prediction.
+- **Images** (`src/imaging.py`): uploads are stored unchanged. For the
+  canvas, thumbnails and the detectors, TIFF, 16-bit, greyscale,
+  transparent and multi-page files get an 8-bit RGB copy (EXIF rotation
+  applied, high bit depth contrast-stretched between the 0.5th and
+  99.5th percentile). Ordinary JPEG/PNG files go to the detector as
+  before, so the COCO evaluation is unaffected.
+- **AI** (`src/ai_detection/`): YOLO11n for COCO classes and one shared
+  YOLOE-26l model for everything else. YOLOE's class list is replaced
+  at run time by embeddings: text embeddings of the label names or
+  descriptions (MobileCLIP2 text encoder), or visual embeddings of
+  saved boxes (averaged per label over up to 8 images, 16 boxes per
+  label). Changing classes and predicting happen under a lock, since
+  all sessions share the model. `prompts.py` maps every prediction back
+  to a project label, so a suggestion can never introduce a foreign
+  class name. The same code is used by the evaluation.
+- **Storage** is SQLite plus files on disk:
 
 | Table | Content |
 |---|---|
-| `images` | id, original name, stored name, SHA-256, size, dimensions, status |
-| `annotation_classes` | id, name (unique, case-insensitive) |
-| `annotations` | box in pixels, class, `source`, `confidence`, `model_name`, timestamps |
+| `projects` | id, name (unique, case-insensitive), description |
+| `images` | id, project, original and stored name, SHA-256 (unique per project), size, dimensions, status |
+| `annotation_classes` | label id, project, name (unique per project), optional AI description |
+| `annotations` | box in pixels, label, `source`, `confidence`, `model_name`, timestamps |
 | `annotation_sessions` | timed sessions: mode, duration, boxes by source, suggestions offered |
 
-New columns are added by an idempotent migration, so databases created
-before a change keep working.
+Older databases are migrated on start. Where SQLite cannot alter a
+constraint in place (the per-project uniqueness), the table is rebuilt
+following SQLite's documented procedure in one transaction with a
+foreign-key check, so a failed migration changes nothing. Existing
+images and labels move into a "Default project"; label ids are kept,
+so saved boxes keep their labels. This was tested on a copy of the
+author's real database (6 images, 5 boxes, 3 labels: unchanged).
 
 ## 5. Model selection
 
-YOLO11n (Ultralytics, 2024), pretrained on COCO's 80 classes.
+**YOLOE-26l** (Ultralytics, based on YOLOE [1]) for the project's own
+labels.
 
-- **Size and speed**: 2.6 M parameters, 5.6 MB of weights. The median
-  inference time measured here was 9.3 ms per image on an RTX A6000,
-  including loading; it also runs on a CPU (checked in the Docker-style
-  environment), which matters for a tool meant to run on a laptop.
-- **Accuracy**: Ultralytics reports mAP@0.5:0.95 of 39.5 on COCO
-  val2017. Larger variants are more accurate (YOLO11s 47.0, YOLO11m
-  51.5) but slower; the small model was chosen because suggestions
-  must appear instantly, and the annotator corrects the rest. Swapping
-  in a larger model only needs a different weights file.
-- **Coverage**: COCO covers many everyday objects (people, vehicles,
-  animals, household items). Classes outside COCO cannot be suggested
-  (see limitations).
-- **Alternatives considered**: two-stage detectors such as Faster R-CNN
-  are slower for interactive use; transformer detectors (DETR family)
-  are heavier; open-vocabulary detectors (e.g. Grounding DINO,
-  YOLO-World) could suggest arbitrary classes from text and are the
-  natural next step.
+- **Open vocabulary**: classes are given at run time as text or as
+  example boxes, which is exactly what user-defined labels need. One
+  model serves every project.
+- **Text and visual prompts in one model**: text works when a class has
+  a common name; example boxes work for classes that words do not
+  describe. Roboflow similarly combines prompts to foundation models
+  (Auto Label) with help from models trained on the user's own labels
+  (Label Assist).
+- **Size**: the large variant (79 MB) was chosen over the small one
+  after a check on the sample images: YOLOE-26s did not find the fish
+  even at confidence 0.05, YOLOE-26l found it at 0.55. Inference took a
+  median of 13–15 ms per image on an RTX A6000 in the evaluation and
+  about 0.1 s per small image on 4 CPU threads, fast enough for
+  interactive use. The text encoder (254 MB) is loaded once.
+- **Alternatives**: Grounding DINO and OWL-ViT are open-vocabulary too
+  but slower and heavier; YOLO-World only takes text prompts.
+  Fine-tuning a detector per project would be more accurate for one
+  domain but needs labelled data first, which is what the tool is for.
+
+**YOLO11n** (Ultralytics [2]) stays as the *Everyday objects* option:
+2.6 M parameters and 9.3 ms per image here, evaluated on COCO in 6.1.
 
 ## 6. Evaluation
 
-**Data.** 500 images sampled from COCO val2017 with seed 42 (3,206
-labelled objects in 79 classes, 39 crowd regions). The model was
-trained on train2017, so these images are unseen. The sample, the
-annotation file hash and every image hash are recorded in a manifest.
+### 6.1 COCO baseline (YOLO11n)
 
-**Method.** All predictions down to confidence 0.001 are used for mAP,
-following the COCO protocol (IoU thresholds 0.50–0.95, 101-point
-interpolation, crowd regions ignored). Precision, recall and IoU are
-also reported at confidence 0.25 and IoU 0.5, the app's default, which
-is what an annotator actually sees. The metric code
-(`src/evaluation/metrics.py`) was checked against pycocotools: they
-agree to 1e-6 on synthetic data and give identical results here.
+**Data.** 500 images sampled from COCO val2017 with seed 42 (3,206
+objects in 79 classes), unseen by the model, recorded with hashes.
+
+**Method.** All predictions down to confidence 0.001 are used for mAP
+(COCO protocol, IoU 0.50–0.95, 101-point interpolation). Precision,
+recall and IoU are also reported at confidence 0.25, the app default
+for this model. The metric code agrees with pycocotools to 1e-6.
 
 **Results** (`reports/evaluation/coco_val2017_500_seed42/`):
 
@@ -146,98 +187,152 @@ agree to 1e-6 on synthetic data and give identical results here.
 |---|---|
 | mAP@0.5:0.95 | 0.415 |
 | mAP@0.5 | 0.598 |
-| mAP@0.75 | 0.440 |
-| Precision (conf ≥ 0.25) | 76.0% |
-| Recall (conf ≥ 0.25) | 51.4% |
+| Precision / recall (conf ≥ 0.25) | 76.0% / 51.4% |
 | Mean IoU of correct boxes | 0.855 |
-| AP small / medium / large | 0.195 / 0.461 / 0.615 |
 | Recall small / medium / large | 22.6% / 60.1% / 81.4% |
 
-The overall mAP is close to the published 39.5 for the full val2017;
-a 500-image sample varies by a couple of points.
+Small objects are the main weakness, and 743 of the 1,557 misses were
+found but below the 0.25 cut-off.
 
-**Failure analysis** at confidence 0.25:
+### 6.2 Generalisation to new image types and classes
 
-- **Small objects** are the main weakness: 954 of 1,233 small objects
-  were missed. Crowded scenes (rows of chairs, tableware) produce many
-  misses at once.
-- **Below the threshold**: 743 of the 1,557 missed objects *were*
-  detected, just with a confidence under 0.25. Lowering the slider
-  in the app recovers many of them at the cost of more false positives.
-- **False positives** (521): 247 on background, 189 poorly localised
-  (right class, IoU < 0.5), 80 with the wrong class, 5 duplicates.
-  Confusions are between similar classes (e.g. teddy bear, remote,
-  motorcycle).
-- **Weakest classes** (≥ 5 objects): spoon, knife, orange, handbag,
-  banana (AP@0.5:0.95 ≈ 0.05–0.11), all thin or small, often occluded.
-  **Strongest**: airplane, sandwich, elephant, frisbee (≈ 0.75–0.83).
-- When a box is correct, it is tight: mean IoU 0.855. Corrections are
-  therefore mostly about *missing* objects rather than adjusting boxes.
+**Data.** Five public datasets from domains COCO does not cover, each
+evaluated on its own validation or test images (at most 100, seed 42).
+Example boxes come only from the dataset's training split.
 
-**What this means for annotation.** At the default threshold about
-three out of four suggestions are right, and half of all objects get a
-suggestion. The annotator's work shifts from drawing every box to
-checking suggestions and adding the small or unusual objects the model
-missed.
+| Dataset | Domain | Classes | Test images / objects |
+|---|---|---|---|
+| BCCD [7] | blood smear microscopy | RBC, WBC, Platelets | 72 / 945 |
+| Brain tumour [8] | MRI, greyscale | tumor | 100 / 102 |
+| Signatures [8] | scanned documents | signature | 35 / 35 |
+| Medical pills [8] | products | pill | 23 / 399 |
+| African wildlife [8] | animals | buffalo, elephant, rhino, zebra | 100 / 163 |
+
+**Methods** (the options of the Annotate page): the COCO model; YOLOE
+with the class names as text prompts; YOLOE with a plain-English
+description where the name is an abbreviation or unclear (RBC → red
+blood cell); YOLOE with 1, 5 or 10 example boxes per class, averaged
+over three random choices of examples.
+
+**Results** (`reports/evaluation/generalization/summary.md`). mAP@0.5:
+
+| Dataset | COCO model | Text: names | Text: descriptions | Examples 1 | Examples 5 | Examples 10 |
+|---|---|---|---|---|---|---|
+| Blood cells | 0.000 | 0.171 | 0.085 | 0.253 | 0.257 | 0.221 |
+| Brain tumour | 0.000 | 0.305 | 0.265 | 0.421 | 0.665 | 0.683 |
+| Signatures | 0.000 | 0.305 | 0.530 | 0.698 | 0.880 | 0.927 |
+| Medical pills | 0.000 | 0.914 | – | 0.941 | 0.942 | 0.931 |
+| African wildlife | 0.446 | 0.604 | 0.623 | 0.514 | 0.603 | 0.649 |
+
+Best F1 over confidence thresholds (what an annotator gets with the
+slider set well), 10 example boxes per class: signatures 0.91, pills
+0.87, wildlife 0.78, brain tumour 0.70, blood cells 0.24 (means over
+three example choices).
+
+**Findings.**
+
+- **A fixed-class model does not generalise.** YOLO11n scores 0 on
+  every domain without COCO classes; on wildlife it only finds the two
+  COCO classes (elephant, zebra).
+- **Text prompts help where the class has a common name** (pills,
+  wildlife including buffalo and rhino) and less on specialised images
+  (MRI, microscopy). A description helped on signatures ("handwritten
+  signature": 0.305 → 0.530) but not everywhere: "red blood cell" was
+  worse than "RBC". Descriptions are worth trying, not a guaranteed gain.
+- **A few example boxes are the most reliable help** on new domains:
+  with 5–10 boxes per class mAP@0.5 is 0.60–0.94 on four of five
+  domains, without any training. The choice of examples matters with
+  1 example (signatures: 0.30–0.90 depending on which one), much less
+  with 10.
+- **Dense, tiny, overlapping objects stay hard.** Blood cells (13 per
+  image on average, touching each other) reach a mean mAP@0.5 of at
+  most 0.26, and
+  here the class names did slightly better than examples (best F1 0.31
+  vs 0.24). For such data the realistic route is to annotate a first
+  batch and train a dedicated detector on the export.
+- **Confidence scale.** On unfamiliar images the open-vocabulary scores
+  are low: the best threshold was 0.05 or lower in most runs, and the
+  mean F1 of the 10-example runs was 0.68 at 0.05 against 0.54 at
+  0.25. The app therefore starts the slider at 0.05 for *Your labels*
+  and *Your example boxes*, and at 0.25 for the COCO model.
+
+**Limits of this evaluation.** Small test sets (23–100 images), one
+run per setting on one GPU, descriptions written by the author, and
+mAP measured against each dataset's own labelling conventions (e.g.
+BCCD does not label every cell). The numbers show trends between
+methods rather than precise accuracy.
 
 ## 7. Effort: manual vs AI-assisted
 
-**Method.** Timed sessions on the Annotate page. A session starts on an
-image with no boxes and stops when the image is marked completed. In
-manual sessions the AI button is disabled. The main measure is seconds
-per box (images contain different numbers of objects); a 95% bootstrap
-interval is reported. Images are alternated between modes to balance
-learning effects. Results: `reports/effort/effort_report.md`.
+**Method.** Timed sessions on the Annotate page, per project. A session
+starts on an image with no boxes and stops when the image is marked
+completed. In manual sessions the AI button is disabled. The main
+measure is seconds per box with a 95% bootstrap interval. Images are
+alternated between modes to balance learning effects.
 
-**Results. TODO**: run at least 5 sessions per mode, then
-`python scripts/effort_report.py`, and copy the headline numbers here.
+**Results. TODO**: run at least 5 sessions per mode in one project
+(ideally a non-COCO one, using example boxes), then
+`python scripts/effort_report.py --project "<name>"`, and copy the
+headline numbers here.
 
 ## 8. Testing and reproducibility
 
-- 64 automated tests (`pytest`): database and migration, AI suggestion
-  handling and provenance, export formats (COCO loads in pycocotools),
-  metrics against pycocotools, the evaluation pipeline, and the effort
-  statistics.
-- Headless UI tests (Streamlit AppTest) exercised the full flow:
-  dashboard → annotate → AI suggestions → accept/reject/relabel →
-  complete → export, and timed sessions.
-- The evaluation is reproducible from two commands; the dataset sample
-  is fixed by a seed and checksums, and the model file is verified by
-  SHA-256 in the Docker build.
+- 110 automated tests (`pytest`): database, migrations (including a
+  single-project database moving into projects, and a failed rebuild
+  leaving the table unchanged), per-project labels, image types (TIFF,
+  BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
+  suggestion handling, prompt building and example selection, the YOLOE
+  wrapper with the real model, export formats (COCO loads in
+  pycocotools), metrics against pycocotools, the evaluation pipeline,
+  dataset conversion and the effort statistics.
+- Headless UI tests (Streamlit AppTest) on the GPU server: projects and
+  labels, a 16-bit TIFF in its own project, and all three AI modes on
+  real images (the fish the COCO model could not find is suggested as
+  "fish" by *Your labels*).
+- Models and datasets are downloaded by scripts that check SHA-256
+  sums; dataset splits use fixed seeds; every report records the model
+  and ground-truth hashes and the command that produced it.
 
 ## 9. Deployment
 
 `docker compose up --build` builds a Python 3.12 image with CPU
-PyTorch, downloads and verifies the YOLO11n weights, and serves the app
-on port 8501. Images, database and reports are bind-mounted from the
-project folder. `docker-compose.gpu.yml` switches to CUDA PyTorch and
-requests NVIDIA GPUs.
+PyTorch, downloads and verifies YOLO11n, YOLOE-26l and its text encoder
+(about 340 MB), and serves the app on port 8501. Images, database and
+reports are bind-mounted from the project folder.
+`docker-compose.gpu.yml` switches to CUDA PyTorch.
 
 ## 10. Limitations and future work
 
-- **Classes outside COCO** cannot be suggested (the sample dataset's
-  `fish` gets no suggestions). Future work: open-vocabulary detection,
-  or fine-tuning on the exported YOLO dataset and loading the new
-  weights.
-- **Small objects** are often missed (recall 22.6%); a larger model or
-  higher input resolution would help, at the cost of speed.
-- **Boxes only**: no polygons, masks or keypoints.
-- **Single user**: SQLite and one Streamlit process; no accounts or
-  concurrent editing safeguards.
-- **Effort study** relies on one annotator and different images per
-  mode; results are indicative.
-- **Export** has no train/validation split; `data.yaml` points both at
-  the same images.
-- **Licence**: Ultralytics is AGPL-3.0.
+- **Hard domains**: dense, tiny objects (blood cells) get little help
+  from any prompt. Future work: train a detector inside the app on the
+  project's completed images (YOLOE fine-tuning or YOLO training on the
+  export) and use it as the project's assistant.
+- **Confidence needs tuning per domain**: defaults come from five
+  datasets; a project-specific default (learned from accepted vs
+  rejected suggestions) would be better.
+- **Image formats**: no DICOM; multi-page TIFFs use the first page; the
+  same file can be in several projects, but duplicates are only
+  detected within one project.
+- **Boxes only**: no polygons, masks or keypoints, although YOLOE also
+  predicts masks.
+- **Single user**: SQLite and one Streamlit process; the shared AI
+  model is locked per call, so many simultaneous users would wait.
+- **Effort study** relies on one annotator; results are indicative.
+- **Export** has no train/validation split.
+- **Licences**: Ultralytics and the four Ultralytics datasets are
+  AGPL-3.0; BCCD is MIT.
 
 ## 11. References
 
-1. G. Jocher and J. Qiu. *Ultralytics YOLO11*, 2024. https://github.com/ultralytics/ultralytics, https://docs.ultralytics.com/models/yolo11/
-2. T.-Y. Lin et al. *Microsoft COCO: Common Objects in Context*. ECCV 2014.
-3. COCO detection evaluation and pycocotools. https://cocodataset.org/#detection-eval, https://github.com/cocodataset/cocoapi
-4. M. Everingham et al. *The PASCAL Visual Object Classes (VOC) Challenge*. IJCV 2010.
-5. R. Padilla, S. L. Netto, E. A. B. da Silva. *A Survey on Performance Metrics for Object-Detection Algorithms*. IWSSIP 2020.
-6. J. Redmon et al. *You Only Look Once: Unified, Real-Time Object Detection*. CVPR 2016.
-7. A. Paszke et al. *PyTorch: An Imperative Style, High-Performance Deep Learning Library*. NeurIPS 2019.
-8. Streamlit. https://streamlit.io
-9. Related annotation tools (not used or wrapped): CVAT (https://github.com/cvat-ai/cvat), Label Studio (https://labelstud.io).
+1. A. Wang, L. Liu, H. Chen, Z. Lin, J. Han, G. Ding. *YOLOE: Real-Time Seeing Anything*. ICCV 2025, pp. 24591–24602. https://arxiv.org/abs/2503.07465
+2. G. Jocher, J. Qiu et al. *Ultralytics YOLO* (YOLO11, YOLOE-26). https://github.com/ultralytics/ultralytics, https://docs.ultralytics.com
+3. T.-Y. Lin et al. *Microsoft COCO: Common Objects in Context*. ECCV 2014.
+4. COCO detection evaluation and pycocotools. https://cocodataset.org/#detection-eval, https://github.com/cocodataset/cocoapi
+5. M. Everingham et al. *The PASCAL Visual Object Classes (VOC) Challenge*. IJCV 2010.
+6. R. Padilla, S. L. Netto, E. A. B. da Silva. *A Survey on Performance Metrics for Object-Detection Algorithms*. IWSSIP 2020.
+7. BCCD Dataset (blood cell count and detection), MIT licence. https://github.com/Shenggan/BCCD_Dataset
+8. Ultralytics datasets: brain-tumor, signature, medical-pills, african-wildlife. https://docs.ultralytics.com/datasets/detect/
+9. Roboflow, Label Assist and Auto Label (the course's example of a general-purpose tool). https://docs.roboflow.com
+10. A. Paszke et al. *PyTorch: An Imperative Style, High-Performance Deep Learning Library*. NeurIPS 2019.
+11. Streamlit. https://streamlit.io
+12. Related annotation tools (not used or wrapped): CVAT (https://github.com/cvat-ai/cvat), Label Studio (https://labelstud.io).

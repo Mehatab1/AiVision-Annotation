@@ -5,8 +5,9 @@ kind of image, organised in projects with their own labels, with an AI
 detector that suggests boxes you can accept, correct or reject.
 Annotations are stored in SQLite and exported as COCO JSON and YOLO
 labels together with the images. The project also includes a
-reproducible evaluation of the model (mAP, IoU, precision, recall) and
-a way to measure how much time the AI suggestions save.
+reproducible evaluation (mAP, IoU, precision, recall) on COCO and on
+five non-COCO domains, and a way to measure how much time the AI
+suggestions save.
 
 Built for the *AI Vision* course project at SRH University Heidelberg.
 
@@ -89,7 +90,7 @@ Anyone with that URL can open the app, so stop the tunnel when you are done.
      - *Your example boxes*: objects that look like boxes already saved with each label in this project, including ones on the current image. Draw one or two, save them, and let the AI find the rest.
      - *Everyday objects (COCO)*: YOLO11n with its 80 fixed classes.
 
-     The confidence slider controls how many suggestions appear.
+     The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes and 0.25 for COCO, based on the evaluation below.
    - Review each suggestion under *New Annotations*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
    - **Save All New Annotations** saves every remaining box.
    - **Mark image as completed** when every object has a box.
@@ -157,6 +158,35 @@ the images with the most errors.
 Your own annotations can be evaluated the same way from an export:
 `python scripts/evaluate.py --export data/exports/<file>.zip`.
 
+### New image types and new classes
+
+To check that the AI still helps outside COCO, five small public
+datasets from other domains are evaluated on their own test images,
+with example boxes taken only from their training images:
+
+```bash
+python scripts/prepare_datasets.py          # ~130 MB download, once
+python scripts/evaluate_generalization.py   # a few minutes on a GPU
+```
+
+mAP@0.5 from [`reports/evaluation/generalization/summary.md`](reports/evaluation/generalization/summary.md)
+(example boxes: mean of three random choices):
+
+| Dataset (domain) | COCO model | YOLOE, class names | YOLOE, 10 example boxes per class |
+|---|---|---|---|
+| Signatures (scanned documents) | 0.000 | 0.305 | 0.927 |
+| Medical pills (products) | 0.000 | 0.914 | 0.931 |
+| Brain tumour (MRI) | 0.000 | 0.305 | 0.683 |
+| African wildlife (animals) | 0.446 | 0.604 | 0.649 |
+| BCCD blood cells (microscopy) | 0.000 | 0.171 | 0.221 |
+
+The COCO model cannot find anything it was not trained on. A few
+example boxes per class work best on new domains; dense, tiny objects
+(blood cells) remain hard. On unfamiliar images the open-vocabulary
+scores are low, so the app starts the confidence slider at 0.05 for
+*Your labels* and *Your example boxes* (0.25 for the COCO model); the
+summary also lists the best confidence per dataset.
+
 ## Measuring effort: manual vs AI-assisted
 
 On the **Annotate** page, open a *Pending* image and use **⏱ Timed session**:
@@ -177,9 +207,11 @@ pytest
 The tests cover the database and its migrations (including moving a
 single-project database into projects), per-project labels, image types
 (TIFF, BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation),
-AI suggestion handling, export formats (including loading the COCO file
-with pycocotools), the metrics (checked against pycocotools to 1e-6), the
-evaluation pipeline and the effort statistics.
+AI suggestion handling, prompt building and example selection, the YOLOE
+wrapper with the real model (skipped when the model files are missing),
+export formats (including loading the COCO file with pycocotools), the
+metrics (checked against pycocotools to 1e-6), the evaluation pipeline,
+dataset conversion and the effort statistics.
 
 ## Project structure
 
@@ -191,11 +223,11 @@ src/project_context.py      sidebar project picker shared by the pages
 src/storage.py              image upload, validation, thumbnails, projects and images tables
 src/imaging.py              8-bit RGB copies of TIFF / 16-bit / transparent images
 src/annotation/             annotation tables, canvas component, AI suggestion logic
-src/ai_detection/           YOLO loading and inference
+src/ai_detection/           YOLO11n (COCO) and YOLOE (open vocabulary), prompts from labels and saved boxes
 src/export/                 COCO / YOLO export
-src/evaluation/             metrics and evaluation pipeline
+src/evaluation/             metrics, evaluation pipeline, dataset conversion, open-vocabulary methods
 src/effort/                 timed sessions and effort report
-scripts/                    command-line export, evaluation and reports
+scripts/                    model and dataset downloads, export, evaluation and reports
 tests/                      pytest suite
 reports/                    evaluation and effort results
 docs/                       project report and requirement checklist
@@ -211,6 +243,7 @@ canvas_test.py
 ## Licence note
 
 Ultralytics YOLO is licensed under AGPL-3.0, which applies to software
-that includes it. That is fine for this course project; a commercial
+that includes it; the four Ultralytics datasets used in the evaluation
+are AGPL-3.0 too, BCCD is MIT. That is fine for this course project; a commercial
 closed-source product would need an Ultralytics enterprise licence or a
 different detector.

@@ -4,17 +4,27 @@ Status as of the last update of this file. "Done" means implemented,
 tested, and backed by the evidence listed. Anything not finished is
 marked as such.
 
+## Scope: a general-purpose annotation platform
+
+| Rule | Status | Test performed | Evidence | Remaining limitations |
+|---|---|---|---|---|
+| Any image domain, no assumed dataset | Done | Upload of JPEG, PNG, WebP, TIFF, BMP, 16-bit, greyscale, transparent and multi-page images (unit tests); a 16-bit TIFF annotated with AI suggestions on the GPU server; evaluation on microscopy, MRI, documents, products and animals | `src/imaging.py`, `src/storage.py`, `tests/test_imaging.py`, `reports/evaluation/generalization/` | No DICOM; multi-page TIFFs use the first page |
+| User-defined labels per project, none hard-coded | Done | Projects created, labels added, renamed, described and deleted per project (unit + headless UI tests); same label name in two projects; a box cannot use another project's label; old databases migrated into a "Default project" (tested on a copy of the real database) | `src/projects.py`, `views/projects.py`, `src/annotation/database.py`, `tests/test_projects.py` | – |
+| AI assistance that generalises to new image types and classes | Done | YOLOE-26l prompted by the project's labels or by saved example boxes; real-model checks in the app (the fish COCO cannot find is suggested as "fish"); evaluated on five non-COCO datasets | `src/ai_detection/open_vocab.py`, `src/ai_detection/prompts.py`, `reports/evaluation/generalization/summary.md` | Dense, tiny objects (blood cells) get little help: best F1 0.24–0.31 |
+
+## Course requirements
+
 | # | Requirement | Status | Test performed | Evidence | Remaining limitations |
 |---|---|---|---|---|---|
-| 1 | Web app to upload and annotate images | Done | Manual browser test (upload, draw, move, relabel, delete); headless AppTest of the full flow | `views/dashboard.py`, `views/annotate.py`, canvas component | Boxes only (no polygons) |
-| 2 | Computer vision model integrated in the app | Done | Real YOLO11n runs from the Annotate page on GPU (`cuda:0`) and CPU; suggestions visible on the canvas | `src/ai_detection/detector.py`, `views/annotate.py` section 8A | Only COCO's 80 classes can be suggested |
-| 3 | Review, correct and save AI annotations | Done | Accept, reject, move/resize, relabel tested headlessly with real YOLO; stored as `ai` / `ai_corrected` | `src/annotation/ai_suggestions.py`, `tests/test_ai_suggestions.py`, `tests/test_annotation_database.py` | – |
-| 4 | Persistent storage and standard export | Done | Export of real data loads in pycocotools; YOLO labels checked numerically | SQLite schema, `src/export/`, `tests/test_export.py` | No train/val split in the export |
-| 5 | Evaluate with mAP and IoU | Done | 500 COCO val2017 images: mAP@0.5:0.95 0.415, mAP@0.5 0.598, mean IoU 0.855; identical to pycocotools | `reports/evaluation/coco_val2017_500_seed42/`, `tests/test_metrics.py` | 500-image sample, not the full val2017 |
-| 6 | Measure effort saved, manual vs AI-assisted | Tool done; **study not yet run** | Session recording and statistics tested (unit + headless UI) | `src/effort/`, `views/effort.py`, `tests/test_effort.py` | **TODO**: record ≥ 5 sessions per mode and write `reports/effort/` |
-| 7 | Documentation | Draft done | – | `docs/report.md`, `README.md` | Effort results and demo link still to add |
+| 1 | Web app to upload and annotate images | Done | Manual browser test; headless AppTest of projects, upload, AI suggestions, accept/reject, export | `views/`, canvas component | Boxes only (no polygons) |
+| 2 | Computer vision model integrated in the app | Done | YOLOE-26l (labels and example boxes) and YOLO11n (COCO) run from the Annotate page on GPU and CPU | `src/ai_detection/`, `views/annotate.py` section 8A | One shared model; simultaneous users wait for each other |
+| 3 | Review, correct and save AI annotations | Done | Accept, reject, move/resize, relabel; stored as `ai` / `ai_corrected` with model and prompt type | `src/annotation/ai_suggestions.py`, `tests/test_ai_suggestions.py`, `tests/test_prompts.py` | – |
+| 4 | Persistent storage and standard export | Done | Per-project export loads in pycocotools; YOLO labels checked; TIFF exported byte-identical | SQLite schema, `src/export/`, `tests/test_export.py`, `tests/test_projects.py` | No train/val split in the export |
+| 5 | Evaluate with mAP and IoU | Done | COCO: mAP@0.5:0.95 0.415, mean IoU 0.855 (identical to pycocotools). Five other domains: mAP and best F1 for every AI mode | `reports/evaluation/coco_val2017_500_seed42/`, `reports/evaluation/generalization/` | Small test sets (23–100 images) |
+| 6 | Measure effort saved, manual vs AI-assisted | Tool done; **study not yet run** | Session recording and statistics tested (unit + headless UI) | `src/effort/`, `views/effort.py`, `tests/test_effort.py` | **TODO**: record ≥ 5 sessions per mode in one project and write `reports/effort/<project>/` |
+| 7 | Documentation | Done except effort results and demo link | – | `docs/report.md`, `README.md` | **TODO**: add effort results and demo link |
 | 8 | Git repository with README | Done | – | `README.md`; commits on `feature/ai-assisted-annotation` | Branch still to be pushed and merged |
-| 9 | Reproducible evaluation | Done | Ran end to end from the two documented commands; fixed seed, image and annotation hashes, model SHA-256 | `scripts/prepare_coco_subset.py`, `scripts/evaluate.py`, `manifest.json` | Needs internet access to download COCO once |
-| 10 | One-command startup (Docker Compose) | Written; **not yet run in Docker** | Compose files validated (`docker compose config`); Dockerfile steps replayed in a clean Python 3.12 environment (CPU PyTorch, pinned requirements, model checksum, tests, app health check, YOLO on CPU) | `Dockerfile`, `docker-compose.yml`, `docker-compose.gpu.yml` | **TODO**: run `docker compose up --build` on a machine with Docker |
-| 11 | Demo video | **Not done** | – | – | **TODO**: record upload → AI suggestions → correction → export |
-| 12 | Exported dataset with images | Export works; **final dataset not produced** | Export of current data verified | `data/exports/` | **TODO**: annotate and complete the final image set, then export |
+| 9 | Reproducible evaluation | Done | Both evaluations ran end to end from the documented commands; fixed seeds; SHA-256 checks of models, datasets and ground truth | `scripts/download_models.py`, `scripts/prepare_coco_subset.py`, `scripts/prepare_datasets.py`, `scripts/evaluate.py`, `scripts/evaluate_generalization.py` | Needs internet access once for models and data |
+| 10 | One-command startup (Docker Compose) | Written; **not yet run in Docker** | Compose files validated earlier; Dockerfile steps replayed without Docker; the new model download script checked against the files on the GPU server | `Dockerfile`, `docker-compose.yml`, `docker-compose.gpu.yml` | **TODO**: run `docker compose up --build` on a machine with Docker |
+| 11 | Demo video | **Not done** | – | – | **TODO**: record a project in a non-COCO domain: create labels → upload → AI suggestions by label and by example boxes → correction → export |
+| 12 | Exported dataset with images | Export works; **final dataset not produced** | Per-project export verified | `data/exports/` | **TODO**: annotate and complete the final image set, then export |
