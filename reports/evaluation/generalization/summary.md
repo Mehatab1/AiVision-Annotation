@@ -44,7 +44,9 @@ Confidence where that best F1 occurs:
 | Medical pills | products / pharmaceutical | 23 / 399 | 0.01 | 0.01 | – | 0.02 (0.01–0.04) | 0.06 (0.04–0.10) | 0.08 (0.05–0.10) |
 | Signatures in documents | scanned documents | 35 / 35 | 0.01 | 0.04 | 0.60 | 0.14 (0.01–0.20) | 0.13 (0.04–0.30) | 0.08 (0.04–0.10) |
 
-## Recall at the app's default confidence (0.25)
+## Recall at confidence 0.25
+
+The app starts the slider at 0.05 for *Your labels* and *Your example boxes*, and at 0.25 for the COCO model.
 
 | Dataset | Domain | Test images / objects | COCO model (YOLO11n) | Text: class names | Text: descriptions | Examples: 1-shot | Examples: 5-shot | Examples: 10-shot |
 |---|---|---|---|---|---|---|---|---|
@@ -54,7 +56,7 @@ Confidence where that best F1 occurs:
 | Medical pills | products / pharmaceutical | 23 / 399 | 0.00 | 0.00 | – | 0.13 (0.04–0.26) | 0.49 (0.29–0.59) | 0.56 (0.35–0.72) |
 | Signatures in documents | scanned documents | 35 / 35 | 0.00 | 0.40 | 0.63 | 0.51 (0.06–0.77) | 0.57 (0.14–0.94) | 0.71 (0.54–0.83) |
 
-## Precision at the app's default confidence (0.25)
+## Precision at confidence 0.25
 
 | Dataset | Domain | Test images / objects | COCO model (YOLO11n) | Text: class names | Text: descriptions | Examples: 1-shot | Examples: 5-shot | Examples: 10-shot |
 |---|---|---|---|---|---|---|---|---|

@@ -16,7 +16,7 @@ Model `yoloe-26l-seg.pt`, example boxes (5-shot, seed 2), on 35 images with 35 l
 | True / false positives, misses | 33 / 7 / 2 |
 | Inference time per image (median, incl. loading) | 14.6 ms |
 
-mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at the app's default confidence of 0.25, i.e. what an annotator actually sees.
+mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at confidence 0.25, i.e. what an annotator sees with the slider there.
 
 ## Cross-check with pycocotools
 

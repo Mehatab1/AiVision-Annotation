@@ -38,6 +38,7 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))
 
+from config import AI_DEFAULT_CONFIDENCE  # noqa: E402
 from src.evaluation import metrics  # noqa: E402
 from src.evaluation.evaluate import evaluate_dataset, load_ground_truth  # noqa: E402
 
@@ -278,11 +279,14 @@ def write_summary(out, manifests, runs, args, environment):
         "",
         *table("best_threshold", 2),
         "",
-        f"## Recall at the app's default confidence ({args.operating_conf})",
+        f"## Recall at confidence {args.operating_conf}",
+        "",
+        f"The app starts the slider at {AI_DEFAULT_CONFIDENCE['labels']} for *Your labels* and "
+        f"*Your example boxes*, and at {AI_DEFAULT_CONFIDENCE['coco']} for the COCO model.",
         "",
         *table("recall", 2),
         "",
-        f"## Precision at the app's default confidence ({args.operating_conf})",
+        f"## Precision at confidence {args.operating_conf}",
         "",
         *table("precision", 2),
         "",

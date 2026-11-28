@@ -524,8 +524,8 @@ def render_report(results, per_class, false_positives, categories):
         "",
         "mAP uses all predictions down to confidence "
         f"{s['prediction_confidence']} (COCO protocol, 101-point interpolation). "
-        "Precision, recall and IoU are measured at the app's default "
-        f"confidence of {s['operating_point_confidence']}, i.e. what an annotator actually sees.",
+        "Precision, recall and IoU are measured at confidence "
+        f"{s['operating_point_confidence']}, i.e. what an annotator sees with the slider there.",
         "",
     ]
 

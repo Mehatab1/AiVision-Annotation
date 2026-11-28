@@ -16,7 +16,7 @@ Model `yolo11n.pt`, COCO detector (fixed classes), on 100 images with 163 labell
 | True / false positives, misses | 102 / 42 / 61 |
 | Inference time per image (median, incl. loading) | 7.8 ms |
 
-mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at the app's default confidence of 0.25, i.e. what an annotator actually sees.
+mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at confidence 0.25, i.e. what an annotator sees with the slider there.
 
 ## Cross-check with pycocotools
 

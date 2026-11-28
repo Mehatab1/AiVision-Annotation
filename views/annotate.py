@@ -2,7 +2,7 @@ import streamlit as st
 import hashlib
 from datetime import datetime, timezone
 
-from config import ALLOWED_EXTENSIONS
+from config import AI_DEFAULT_CONFIDENCE, ALLOWED_EXTENSIONS
 
 from src.storage import (
     initialize_database,
@@ -501,11 +501,8 @@ AI_MODES = {
     "coco": "Everyday objects (COCO)",
 }
 
-# Starting confidence per mode. The open-vocabulary model gives low
-# scores on unfamiliar images: across the five test domains in
-# reports/evaluation/generalization the mean F1 was highest at 0.05.
-# 0.25 stays for the COCO model, as evaluated on COCO.
-DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
+# Starting confidence per mode (see config.py for why).
+DEFAULT_CONFIDENCE = AI_DEFAULT_CONFIDENCE
 
 ai_mode = st.radio(
     "AI suggests",

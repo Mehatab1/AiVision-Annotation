@@ -16,7 +16,7 @@ Model `yolo11n.pt` on 500 images with 3206 labelled objects in 79 classes. Gener
 | True / false positives, misses | 1649 / 521 / 1557 |
 | Inference time per image (median, incl. loading) | 9.3 ms |
 
-mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at the app's default confidence of 0.25, i.e. what an annotator actually sees.
+mAP uses all predictions down to confidence 0.001 (COCO protocol, 101-point interpolation). Precision, recall and IoU are measured at confidence 0.25, i.e. what an annotator sees with the slider there.
 
 ## Cross-check with pycocotools
 

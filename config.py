@@ -25,6 +25,12 @@ ALLOWED_EXTENSIONS = {
 MAX_UPLOAD_MB = 20
 THUMBNAIL_SIZE = (480, 320)
 
+# Where the AI confidence slider starts, per AI mode. The open-vocabulary
+# model gives low scores on unfamiliar images: across the test domains in
+# reports/evaluation/generalization the mean F1 was highest at 0.05.
+# 0.25 stays for the COCO model, as evaluated on COCO.
+AI_DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
+
 APP_TITLE = "AI Image Annotation Platform"
 APP_VERSION = "0.2.0"
 
