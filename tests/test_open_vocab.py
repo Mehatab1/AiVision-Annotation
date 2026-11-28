@@ -1,6 +1,7 @@
 """
 Checks of the YOLOE wrapper with the real model. Skipped unless
-Ultralytics and the model files are installed:
+Ultralytics, CLIP (see requirements.txt) and the model files are
+installed:
 
     python scripts/download_models.py
     python -m pytest tests/test_open_vocab.py -v
@@ -16,6 +17,9 @@ import numpy as np
 import pytest
 
 pytest.importorskip("ultralytics")
+# YOLOE's text encoder needs CLIP's tokenizer. Without it, Ultralytics
+# would try to pip-install CLIP while the tests are being collected.
+pytest.importorskip("clip", reason="CLIP not installed (pip install -r requirements.txt)")
 
 from PIL import Image  # noqa: E402
 
