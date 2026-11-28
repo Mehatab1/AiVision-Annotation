@@ -244,13 +244,17 @@ function drawBox(box, index) {
         const labelHeight = fontSize + padding * 1.4;
         const labelY = box.y_min - labelHeight >= 0 ? box.y_min - labelHeight : box.y_min;
 
+        // Keep the tag inside the image: near the right edge it lines up
+        // with the box's right side instead of its left.
+        const labelX = Math.max(0, Math.min(box.x_min, canvas.width - labelWidth));
+
         ctx.fillStyle = color;
-        ctx.fillRect(box.x_min, labelY, labelWidth, labelHeight);
+        ctx.fillRect(labelX, labelY, labelWidth, labelHeight);
 
         // White on magenta, dark on cyan and white.
         ctx.fillStyle = suggestion && !selected ? "#FFFFFF" : INK;
         ctx.textBaseline = "middle";
-        ctx.fillText(label, box.x_min + padding, labelY + labelHeight / 2 + 0.5 * scale);
+        ctx.fillText(label, labelX + padding, labelY + labelHeight / 2 + 0.5 * scale);
         ctx.textBaseline = "alphabetic";
     }
 

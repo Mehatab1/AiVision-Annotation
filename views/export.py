@@ -129,7 +129,7 @@ st.html(
 .stApp .vl-export-count { font-size: 1.35rem; margin: 1.1rem 0 1rem; font-variation-settings: "wdth" 85; }
 .stApp .vl-export-count .vl-num { font-weight: 600; }
 .stApp .stMarkdown ul.vl-tree { list-style: none; margin: 0.5rem 0 0; padding: 0; }
-.stApp .stMarkdown ul.vl-tree li { display: grid; grid-template-columns: 12.5rem 1fr; gap: 1rem; margin: 0;
+.stApp .stMarkdown ul.vl-tree li { display: grid; grid-template-columns: 1fr; gap: 0.2rem; margin: 0;
               padding: 0.6rem 0; border-bottom: 1px solid var(--vl-rule); font-size: 0.9rem; }
 .stApp .stMarkdown ul.vl-tree li:last-child { border-bottom: 0; }
 .stApp .vl-tree code { background: none; padding: 0; color: var(--vl-ink); font-size: 0.85rem; white-space: normal; }
@@ -138,7 +138,6 @@ st.html(
 .stApp .vl-sources .vl-key:not(.saved):not(.suggested)::before { border-color: var(--vl-ink); }
 .stApp .vl-sources .vl-key { color: var(--vl-ink); }
 .stApp .vl-sources b { font-weight: 600; }
-@media (max-width: 640px) { .stApp .stMarkdown ul.vl-tree li { grid-template-columns: 1fr; gap: 0.2rem; } }
 </style>
 """
 )

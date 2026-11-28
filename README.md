@@ -81,20 +81,19 @@ Anyone with that URL can open the app, so stop the tunnel when you are done.
 
 ## Using the app
 
-1. **Projects**: create a project and type its labels, one per line. The sidebar picker switches project; every page works on the current one. Labels can be added, renamed (saved boxes follow) or deleted when unused.
-2. **Dataset**: upload images. Each card has **Annotate** to open it in the workspace.
-3. **Annotate**:
-   - Add more labels in the sidebar if needed.
-   - Draw boxes by dragging on the image, or click **🤖 Suggest boxes with AI**. Under *AI suggests* choose what it looks for:
+1. **Projects**: click **New project**, name it and type its labels, one per line. The project switcher at the top right of every page changes project; every page works on the current one. Labels can be added, renamed (saved boxes follow) or deleted when unused.
+2. **Dataset**: upload images, then filter by status or file name. Each image has **Annotate** to open it in the workspace.
+3. **Annotate**: the image sits on a dark stage; the bar above it moves between images (**Previous**, **Next**, *Find by label*, *Add image*), and the panel beside it holds the AI, the review list, saved boxes, the timed session and the project's labels.
+   - Draw boxes by dragging on the image, or click **Suggest boxes**. Under *AI suggestions* choose what it looks for:
      - *Your labels*: each label by its name, or by its AI description from the Projects page (useful for abbreviations, e.g. `RBC: red blood cell`).
      - *Your example boxes*: objects that look like boxes already saved with each label in this project, including ones on the current image. Draw one or two, save them, and let the AI find the rest.
      - *Everyday objects (COCO)*: YOLO11n with its 80 fixed classes.
 
      The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes and 0.25 for COCO, based on the evaluation below.
-   - Review each suggestion under *New Annotations*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
-   - **Save All New Annotations** saves every remaining box.
-   - **Mark image as completed** when every object has a box.
-4. **Export**: choose *Completed images only* or *All annotated images* and download the current project's zip.
+   - Saved boxes are cyan, AI suggestions dashed magenta, the selected box white. Review each suggestion under *Review*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
+   - **Save box** (or **Save all N boxes**) saves every remaining box.
+   - **Mark as completed** when every object has a box.
+4. **Export**: choose *Completed images* or *Completed and in progress* and download the current project's zip.
 5. **Effort**: see the timed-session comparison for the current project (below).
 
 Databases from before projects existed are migrated on start: all images
@@ -194,9 +193,9 @@ summary also lists the best confidence per dataset.
 
 ## Measuring effort: manual vs AI-assisted
 
-On the **Annotate** page, open a *Pending* image and use **⏱ Timed session**:
+On the **Annotate** page, open a *Pending* image and use *Timed session*:
 choose *Manual* (AI button disabled) or *AI-assisted*, click **Start timed
-session**, annotate, then **Mark image as completed** to stop the clock.
+session**, annotate, then **Mark as completed** to stop the clock.
 Alternate the modes and record at least 5 images each. The **Effort** page
 compares seconds per box between the modes for the current project, with a
 95% bootstrap interval, and writes `reports/effort/<project>/`.
@@ -224,7 +223,8 @@ dataset conversion and the effort statistics.
 app.py                      entry point: page setup and navigation
 views/                      Streamlit pages: projects, dataset, annotate, export, effort
 src/projects.py             projects and their label sets
-src/project_context.py      sidebar project picker shared by the pages
+src/project_context.py      current project and the project switcher in page headers
+src/ui.py                   shared page header, sections, tables and the theme CSS (see docs/design.md)
 src/storage.py              image upload, validation, thumbnails, projects and images tables
 src/imaging.py              8-bit RGB copies of TIFF / 16-bit / transparent images
 src/annotation/             annotation tables, canvas component, AI suggestion logic

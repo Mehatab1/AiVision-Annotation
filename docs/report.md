@@ -41,8 +41,8 @@ questions this project answers are:
 
 | Need | Feature | Why this way |
 |---|---|---|
-| Several datasets in one tool | **Projects**, each with its own images, labels, exports and timed sessions; sidebar picker on every page | One project per dataset or task, as in Roboflow; nothing leaks between projects |
-| User-defined labels | Labels are created per project (when the project is made, in the sidebar, or on the Projects page), renamed or deleted when unused; none are built in | Required: no hard-coded labels. Names are unique per project, ignoring case |
+| Several datasets in one tool | **Projects**, each with its own images, labels, exports and timed sessions; project switcher on every page | One project per dataset or task, as in Roboflow; nothing leaks between projects |
+| User-defined labels | Labels are created per project (when the project is made, on the Annotate page, or on the Projects page), renamed or deleted when unused; none are built in | Required: no hard-coded labels. Names are unique per project, ignoring case |
 | Any image type | JPEG (incl. phone MPO), PNG, WebP, TIFF, BMP; greyscale, 16-bit, transparent and multi-page images | Medical scans, microscopy and scanned documents are often TIFF or 16-bit; originals are stored and exported unchanged |
 | Annotate | Custom canvas: draw, select, move, resize, delete | Precise pixel coordinates and box metadata that survives edits |
 | AI that follows the project's labels | *Your labels*: an open-vocabulary detector (YOLOE-26l) looks for each label by name or by an optional AI description | Required: the AI must help with new classes. Suggestions use the project's label names |
