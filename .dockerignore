@@ -11,6 +11,7 @@ env
 # Mounted at runtime (see docker-compose.yml)
 data
 database
+models/sam3
 
 # Downloaded and checksummed during the build
 models/*.pt

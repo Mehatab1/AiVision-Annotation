@@ -45,6 +45,9 @@ from src.evaluation.evaluate import evaluate_dataset, load_ground_truth  # noqa:
 EVAL_DIR = PROJECT_DIR / "data" / "eval"
 METHODS = ("coco", "names", "descriptions", "examples")
 
+# Optional SAM 3 runs (need models/sam3/sam3.pt); not part of the default set.
+SAM3_METHODS = ("sam3_names", "sam3_descriptions", "sam3_exemplars")
+
 # Confidence thresholds scored for every run. Open-vocabulary scores
 # are often low on unfamiliar images, hence the fine steps near zero.
 SWEEP = [0.01, 0.02, 0.03, 0.04] + [round(0.05 * i, 2) for i in range(1, 20)]
@@ -72,8 +75,17 @@ def run_record(dataset, run_dir, ground_truths):
     m = results["metrics"]
     key = run_dir.name
 
+    if settings.get("ignored_exemplars"):
+        from src.evaluation.open_vocab_eval import mark_ignored
+
+        ground_truths = mark_ignored(ground_truths, settings["ignored_exemplars"])
+
     if key == "coco":
         method = "coco"
+    elif key.startswith("sam3_text_"):
+        method = "sam3_" + key[len("sam3_text_"):]
+    elif key == "sam3_exemplars":
+        method = "sam3_exemplars"
     elif key.startswith("text_"):
         method = key[len("text_"):]
     else:
@@ -119,7 +131,7 @@ def _command(dataset, method, shots=None, seed=None):
     return " ".join(parts)
 
 
-def run_dataset(name, args, detector):
+def run_dataset(name, args, detector, sam3=None):
     manifest = json.loads((EVAL_DIR / name / "manifest.json").read_text())
     test_gt = EVAL_DIR / name / "test" / "instances.json"
     test_images = test_gt.parent / "images"
@@ -148,10 +160,35 @@ def run_dataset(name, args, detector):
         )
         record("coco")
 
+    from src.evaluation.open_vocab_eval import ExampleBoxes, SameImageExemplars, TextPrompts
+
+    if sam3 is not None:
+        if "sam3_names" in args.methods:
+            evaluate_dataset(
+                out_dir=out_root / "sam3_text_names", failure_images=args.failure_images,
+                method=TextPrompts(sam3, categories), command=_command(name, "sam3_names"), **common,
+            )
+            record("sam3_text_names")
+
+        if "sam3_descriptions" in args.methods and manifest["descriptions"]:
+            evaluate_dataset(
+                out_dir=out_root / "sam3_text_descriptions", failure_images=args.failure_images,
+                method=TextPrompts(sam3, categories, manifest["descriptions"]),
+                command=_command(name, "sam3_descriptions"), **common,
+            )
+            record("sam3_text_descriptions")
+
+        if "sam3_exemplars" in args.methods:
+            images, _, _ = load_ground_truth(test_gt)
+            evaluate_dataset(
+                out_dir=out_root / "sam3_exemplars", failure_images=args.failure_images,
+                method=SameImageExemplars(sam3, categories, images, ground_truths),
+                command=_command(name, "sam3_exemplars"), **common,
+            )
+            record("sam3_exemplars")
+
     if detector is None:
         return manifest, runs
-
-    from src.evaluation.open_vocab_eval import ExampleBoxes, TextPrompts
 
     if "names" in args.methods:
         method = TextPrompts(detector, categories)
@@ -232,6 +269,11 @@ def write_summary(out, manifests, runs, args, environment):
     shots = sorted({r["shots"] for r in runs if r["method"] == "examples"})
     seeds = sorted({r["seed"] for r in runs if r["method"] == "examples"})
     columns += [("examples", k, f"Examples: {k}-shot") for k in shots]
+    # Optional SAM 3 runs, shown only when present.
+    sam3_columns = [("sam3_names", None, "SAM 3: class names"),
+                    ("sam3_descriptions", None, "SAM 3: descriptions"),
+                    ("sam3_exemplars", None, "SAM 3: 1 box in the image")]
+    columns += [c for c in sam3_columns if any(r["method"] == c[0] for r in runs)]
 
     def values(dataset, method, shots, metric):
         return [r[metric] for r in runs
@@ -266,6 +308,13 @@ def write_summary(out, manifests, runs, args, environment):
         "Each dataset is evaluated on its own "
         "validation/test images; example boxes come only from its training split.",
         "",
+        *([
+            "SAM 3 columns (optional model, `--methods sam3_names sam3_descriptions sam3_exemplars`): "
+            "*1 box in the image* gives SAM 3 one real box per class of the image itself, as a user "
+            "drawing the first box would; those boxes are excluded from scoring, so the column "
+            "measures how well it finds the remaining objects.",
+            "",
+        ] if any(r["method"].startswith("sam3") for r in runs) else []),
         "## mAP@0.5",
         "",
         *table("mAP50"),
@@ -355,7 +404,7 @@ def write_summary(out, manifests, runs, args, environment):
 def main():
     parser = argparse.ArgumentParser(description="Evaluate the AI suggestions on non-COCO datasets.")
     parser.add_argument("--datasets", nargs="*", help="default: every prepared dataset")
-    parser.add_argument("--methods", nargs="*", default=list(METHODS), choices=METHODS)
+    parser.add_argument("--methods", nargs="*", default=list(METHODS), choices=METHODS + SAM3_METHODS)
     parser.add_argument("--shots", nargs="*", type=int, default=[1, 5, 10])
     parser.add_argument("--seeds", nargs="*", type=int, default=[0, 1, 2])
     parser.add_argument("--conf", type=float, default=0.001, help="lowest confidence kept for mAP")
@@ -389,18 +438,23 @@ def main():
         print(f"Summary: {write_summary(args.out, manifests, runs, args, _environment())}")
         return
 
-    detector = None
+    detector = sam3 = None
 
-    if set(args.methods) - {"coco"}:
+    if set(args.methods) & {"names", "descriptions", "examples"}:
         from src.ai_detection.open_vocab import OpenVocabDetector
 
         detector = OpenVocabDetector()
+
+    if set(args.methods) & set(SAM3_METHODS):
+        from src.ai_detection.sam3_detector import Sam3Detector
+
+        sam3 = Sam3Detector()
 
     manifests, runs = {}, []
     environment = _environment()
 
     for name in datasets:
-        manifest, dataset_runs = run_dataset(name, args, detector)
+        manifest, dataset_runs = run_dataset(name, args, detector, sam3)
         manifests[name] = {**manifest, "environment": environment}
         runs += dataset_runs
 

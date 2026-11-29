@@ -5,6 +5,9 @@
 # so they survive container restarts and exports appear on the host
 # in data/exports/.
 #
+# Optional SAM 3 model: put sam3.pt in models/sam3/ (see
+# scripts/download_sam3.py), then `docker compose restart`.
+#
 # NVIDIA GPU (Linux with the NVIDIA Container Toolkit):
 #   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
 
@@ -20,4 +23,6 @@ services:
       - ./data:/app/data
       - ./database:/app/database
       - ./reports:/app/reports
+      # Optional SAM 3 weights (scripts/download_sam3.py); empty is fine.
+      - ./models/sam3:/app/models/sam3:ro
     restart: unless-stopped

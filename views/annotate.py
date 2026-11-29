@@ -3,7 +3,7 @@ import hashlib
 from datetime import datetime, timezone
 from html import escape
 
-from config import AI_DEFAULT_CONFIDENCE, ALLOWED_EXTENSIONS
+from config import AI_DEFAULT_CONFIDENCE, ALLOWED_EXTENSIONS, SAM3_DEFAULT_CONFIDENCE, sam3_available
 
 from src import ui
 from src.storage import (
@@ -73,6 +73,14 @@ def get_open_vocab_detector():
     from src.ai_detection.open_vocab import OpenVocabDetector
 
     return OpenVocabDetector()
+
+
+@st.cache_resource(show_spinner="Loading SAM 3 (first time can take a minute)...")
+def get_sam3_detector():
+    """Optional SAM 3, loaded once per server process and shared by all sessions."""
+    from src.ai_detection.sam3_detector import Sam3Detector
+
+    return Sam3Detector()
 
 
 @st.cache_data(max_entries=16, show_spinner=False)
@@ -462,6 +470,23 @@ with inspector:
         label_visibility="collapsed",
     )
 
+    # Second model for the label and example modes, when its weights exist.
+    use_sam3 = False
+
+    if ai_mode in ("labels", "examples") and sam3_available():
+        ai_model = st.radio(
+            "Model",
+            options=["yoloe", "sam3"],
+            format_func={"yoloe": "YOLOE-26 (fast)", "sam3": "SAM 3 (precise, slower)"}.get,
+            key="ai_model",
+            horizontal=True,
+            help=(
+                "YOLOE answers in about a second, even on a CPU. SAM 3 is a much larger model: "
+                "usually more accurate, but it takes seconds to minutes per image without a GPU."
+            ),
+        )
+        use_sam3 = ai_model == "sam3"
+
     ai_ready = True
 
     if ai_mode == "labels":
@@ -472,6 +497,31 @@ with inspector:
         else:
             ai_ready = False
             ui.note("Add a label below first; the AI looks for your labels.")
+
+    elif ai_mode == "examples" and use_sam3:
+        # SAM 3 takes example boxes from the image it searches.
+        sam3_exemplars = {}
+
+        for item in saved_annotations:
+            sam3_exemplars.setdefault(item["class_id"], []).append(
+                (item["x_min"], item["y_min"], item["x_max"], item["y_max"])
+            )
+
+        if sam3_exemplars:
+            ui.note(
+                "SAM 3 looks for more objects like the boxes saved on this image: "
+                + ", ".join(
+                    f"{class_names[cid]} ({len(boxes)})"
+                    for cid, boxes in sam3_exemplars.items() if cid in class_names
+                )
+                + "."
+            )
+        else:
+            ai_ready = False
+            ui.note(
+                "Draw and save one box of a label on this image; SAM 3 then finds "
+                "the other objects like it here."
+            )
 
     elif ai_mode == "examples":
         project_annotations = get_project_annotations(project_id)
@@ -509,6 +559,39 @@ def run_ai_detection(confidence):
             agnostic_nms=True
         )
         return output, output["predictions"], MODEL_NAME
+
+    if use_sam3:
+        detector = get_sam3_detector()
+
+        if ai_mode == "labels":
+            output = detector.detect_text(
+                image_path, [text for text, _ in prompt_table], confidence
+            )
+            return (
+                output,
+                to_label_predictions(output["predictions"], prompt_table),
+                f"{detector.name}/text",
+            )
+
+        prompt_by_id = {}
+
+        for text, label in label_prompts(classes):
+            prompt_by_id.setdefault(label["class_id"], text)  # first phrase per label
+        exemplar_ids = [cid for cid in sam3_exemplars if cid in class_names]
+        output = detector.detect_exemplars(
+            image_path,
+            [(prompt_by_id.get(cid, class_names[cid]), sam3_exemplars[cid]) for cid in exemplar_ids],
+            confidence,
+        )
+        table = [
+            (class_names[cid], {"class_id": cid, "name": class_names[cid]})
+            for cid in exemplar_ids
+        ]
+        return (
+            output,
+            to_label_predictions(output["predictions"], table),
+            f"{detector.name}/exemplars",
+        )
 
     detector = get_open_vocab_detector()
 
@@ -554,10 +637,10 @@ with inspector:
         "Confidence",
         min_value=0.01,
         max_value=0.95,
-        value=DEFAULT_CONFIDENCE[ai_mode],
+        value=(SAM3_DEFAULT_CONFIDENCE if use_sam3 else DEFAULT_CONFIDENCE)[ai_mode],
         step=0.01,
-        # One setting per mode: the modes score on different scales.
-        key=f"ai_confidence_{ai_mode}",
+        # One setting per mode and model: they score on different scales.
+        key=f"ai_confidence_{ai_mode}{'_sam3' if use_sam3 else ''}",
         help="Lower it if objects are missed, raise it if there are too many wrong boxes.",
     )
 

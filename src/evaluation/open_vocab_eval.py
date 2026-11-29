@@ -156,3 +156,101 @@ class ExampleBoxes:
         )
         output["predictions"] = to_label_predictions(output["predictions"], self.table)
         return output
+
+
+class SameImageExemplars:
+    """
+    SAM 3's example mode as used in the app: the user draws one box of a
+    class on the image, and the model finds the other objects like it
+    in the same image.
+
+    Simulated per test image: for every class present, one ground-truth
+    box (seeded random choice) is given as the exemplar. Those boxes are
+    then marked as ignored ("crowd") in the ground truth, so the score
+    counts only the objects the user did not draw: finding the exemplar
+    again is neither a hit nor a false positive.
+    """
+
+    def __init__(self, detector, categories, images, ground_truths, seed=0):
+        self.detector = detector
+        self.categories = dict(categories)
+        self.seed = seed
+        self.images = images
+        self.image_by_file = {Path(image["file_name"]).name: image_id for image_id, image in images.items()}
+
+        rng = random.Random(seed)
+        by_image_class = defaultdict(list)
+
+        for g in sorted(ground_truths, key=lambda g: g.get("id", 0)):
+            x, y, w, h = g["bbox"]
+
+            if g.get("iscrowd") or w < MIN_EXAMPLE_SIDE or h < MIN_EXAMPLE_SIDE:
+                continue
+
+            by_image_class[(g["image_id"], g["category_id"])].append(g)
+
+        # {image_id: [(category_id, ground truth dict)]}
+        self.exemplars = defaultdict(list)
+
+        for (image_id, cid), items in sorted(by_image_class.items()):
+            self.exemplars[image_id].append((cid, rng.choice(items)))
+
+        self.key = "sam3_exemplars"
+        self.description = f"one exemplar box per class in the same image (seed {seed})"
+        self.weights = Path(detector.weights)
+        self.known_classes = {name.lower() for name in self.categories.values()}
+        self.nms = "class-agnostic (as in the app), IoU 0.7"
+        self.settings = {
+            "method": self.description,
+            "seed": seed,
+            "exemplar_boxes": sum(len(items) for items in self.exemplars.values()),
+            # Read back by evaluate_generalization.run_record, so a rebuilt
+            # summary ignores the same boxes.
+            "ignored_exemplars": [
+                [g["image_id"], g["category_id"], list(g["bbox"])]
+                for items in self.exemplars.values() for _, g in items
+            ],
+        }
+
+    def ignore_exemplars(self, ground_truths):
+        """Copies of the ground truth with this method's exemplars marked as crowd."""
+
+        return mark_ignored(ground_truths, self.settings["ignored_exemplars"])
+
+    def predict(self, image_path, conf):
+        image_id = self.image_by_file[Path(image_path).name]
+        items = self.exemplars.get(image_id, [])
+
+        if not items:
+            image = self.images[image_id]
+            return {
+                "image_path": str(image_path),
+                "image_width": int(image["width"]),
+                "image_height": int(image["height"]),
+                "device": str(self.detector.device),
+                "predictions": [],
+                "count": 0,
+            }
+
+        label_ids = [cid for cid, _ in items]
+        exemplars = []
+
+        for cid, g in items:
+            x, y, w, h = g["bbox"]
+            exemplars.append((self.categories[cid], [(x, y, x + w, y + h)]))
+
+        output = self.detector.detect_exemplars(image_path, exemplars, conf)
+        table = [(self.categories[cid], {"class_id": cid, "name": self.categories[cid]}) for cid in label_ids]
+        output["predictions"] = to_label_predictions(output["predictions"], table)
+        return output
+
+
+def mark_ignored(ground_truths, ignored):
+    """Copies of the ground truth with the listed [image_id, category_id, bbox] marked as crowd."""
+
+    keys = {(image_id, cid, tuple(bbox)) for image_id, cid, bbox in ignored}
+
+    return [
+        {**g, "iscrowd": 1} if (g["image_id"], g["category_id"], tuple(g["bbox"])) in keys else g
+        for g in ground_truths
+    ]

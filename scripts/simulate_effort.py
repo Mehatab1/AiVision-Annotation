@@ -45,7 +45,7 @@ from pathlib import Path
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_DIR))
 
-from config import AI_DEFAULT_CONFIDENCE  # noqa: E402
+from config import AI_DEFAULT_CONFIDENCE, SAM3_DEFAULT_CONFIDENCE  # noqa: E402
 from src.evaluation import metrics  # noqa: E402
 from src.evaluation.evaluate import load_ground_truth  # noqa: E402
 
@@ -77,6 +77,9 @@ METHOD_LABELS = {
     "coco": "COCO model (YOLO11n)",
     "text_names": "YOLOE, class names",
     "text_descriptions": "YOLOE, descriptions",
+    # Optional model; its exemplar runs use a different protocol and are left out.
+    "sam3_text_names": "SAM 3, class names",
+    "sam3_text_descriptions": "SAM 3, descriptions",
 }
 
 
@@ -99,6 +102,9 @@ def method_label(method):
 
 
 def app_confidence(method):
+    if method.startswith("sam3"):
+        return SAM3_DEFAULT_CONFIDENCE["labels"]
+
     if method == "coco":
         return AI_DEFAULT_CONFIDENCE["coco"]
 
@@ -320,7 +326,8 @@ def write_markdown(path, rows, costs, args):
 
     datasets = sorted({r["dataset"] for r in rows})
     methods = sorted({r["method"] for r in rows},
-                     key=lambda m: (m != "coco", m != "text_names", m != "text_descriptions", m))
+                     key=lambda m: (m.startswith("sam3"), m != "coco", m != "text_names",
+                                    m != "text_descriptions", m))
 
     def cell(dataset, method, setting, key, fmt):
         group = grouped.get((dataset, method, setting))
@@ -345,7 +352,7 @@ def write_markdown(path, rows, costs, args):
 
     for setting, title, note in (
         ("app default", "With the app's default confidence",
-         "What a user gets without touching the slider (0.05 for YOLOE, 0.25 for COCO)."),
+         "What a user gets without touching the slider (0.05 for YOLOE, 0.25 for COCO and SAM 3)."),
         ("best F1", "With the confidence at its best-F1 value for the dataset",
          "Optimistic: the threshold was chosen on these test images."),
     ):

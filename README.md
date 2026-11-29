@@ -16,7 +16,7 @@ Built for the *AI Vision* course project at SRH University Heidelberg.
 - **Projects**: one project per dataset or task (street scenes, cells, products, documents …), each with its own images, labels, exports and timed sessions. No labels are built in; you define them per project.
 - **Dataset**: upload JPEG, PNG, WebP, TIFF or BMP images, including greyscale, 16-bit and transparent ones (duplicates detected by SHA-256 within a project), gallery with status filter.
 - **Annotate**: draw, move, resize and delete boxes; add labels; browse images by label.
-- **AI suggestions that follow your labels**: an open-vocabulary detector (YOLOE-26) looks for the current project's labels by name (or by a short description you give a label), or for objects similar to boxes you already saved (example boxes). The COCO detector YOLO11n is still available for everyday objects. Suggestions appear as dashed amber boxes under your label names; accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`, plus the model and prompt type.
+- **AI suggestions that follow your labels**: an open-vocabulary detector (YOLOE-26) looks for the current project's labels by name (or by a short description you give a label), or for objects similar to boxes you already saved (example boxes). The COCO detector YOLO11n is still available for everyday objects. Optionally, **SAM 3** (Meta) can be added as a second, more precise but slower model for the label and example modes (see below). Suggestions appear as dashed amber boxes under your label names; accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`, plus the model and prompt type.
 - **Status tracking**: images are *Pending*, *In Progress* or *Completed*.
 - **Export**: one zip with images, COCO JSON and YOLO labels (`data.yaml`, `labels/*.txt`).
 - **Evaluation**: scripts that build a fixed COCO val2017 test set and report mAP@0.5:0.95, mAP@0.5, precision, recall and IoU, with failure analysis, cross-checked against pycocotools.
@@ -79,6 +79,32 @@ To reach the app from your browser, a tunnel such as
 `cloudflared tunnel --url http://localhost:8504` prints a public URL.
 Anyone with that URL can open the app, so stop the tunnel when you are done.
 
+## Optional: SAM 3 as a second, more precise model
+
+[SAM 3](https://github.com/facebookresearch/sam3) (Meta) finds every object
+matching a short phrase or matching a box you drew. It is usually more
+accurate than YOLOE but much larger and slower: comfortable on a GPU, slow
+on a laptop CPU. The app works without it; the choice **YOLOE-26 (fast) /
+SAM 3 (precise, slower)** appears on the Annotate page only when its weights
+are present.
+
+Meta gates the weights, so they are not downloaded with the other models:
+
+1. Log in at Hugging Face and request access at
+   <https://huggingface.co/facebook/sam3> (short form; give your affiliation and purpose).
+2. Create a read token at <https://huggingface.co/settings/tokens>.
+3. Download into `models/sam3/`:
+
+   ```bash
+   pip install huggingface_hub
+   hf auth login                     # paste the token once
+   python scripts/download_sam3.py   # about 3.5 GB
+   ```
+
+4. Restart the app. With Docker, `models/sam3/` is mounted into the
+   container, so `docker compose restart` is enough; the weights are never
+   copied into the image.
+
 ## Using the app
 
 1. **Projects**: click **New project**, name it and type its labels, one per line. The project switcher at the top right of every page changes project; every page works on the current one. Labels can be added, renamed (saved boxes follow) or deleted when unused.
@@ -89,7 +115,9 @@ Anyone with that URL can open the app, so stop the tunnel when you are done.
      - *Your example boxes*: objects that look like boxes already saved with each label in this project, including ones on the current image. Draw one or two, save them, and let the AI find the rest.
      - *Everyday objects (COCO)*: YOLO11n with its 80 fixed classes.
 
-     The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes and 0.25 for COCO, based on the evaluation below.
+     If SAM 3 is installed, a **Model** choice appears for the first two modes. With SAM 3, *Your labels* works the same way; *Your example boxes* uses the boxes saved **on the current image**: draw and save one box of a label, and SAM 3 finds the other objects like it in that image.
+
+     The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes with YOLOE and 0.25 for COCO and SAM 3, based on the evaluation below.
    - Saved boxes are cyan, AI suggestions dashed magenta, the selected box white. Review each suggestion under *Review*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
    - **Save box** (or **Save all N boxes**) saves every remaining box.
    - **Mark as completed** when every object has a box.
@@ -191,6 +219,19 @@ scores are low, so the app starts the confidence slider at 0.05 for
 *Your labels* and *Your example boxes* (0.25 for the COCO model); the
 summary also lists the best confidence per dataset.
 
+With SAM 3 installed (see above), the same script evaluates it too; its
+runs are added to the summary as extra columns:
+
+```bash
+python scripts/evaluate_generalization.py --methods sam3_names sam3_descriptions sam3_exemplars
+```
+
+*sam3_exemplars* mirrors the app's SAM 3 example mode: one real box per
+class of each test image is given as the exemplar and left out of the
+score, so it measures how well SAM 3 finds the remaining objects.
+
+SAM3_RESULTS_PLACEHOLDER
+
 ## Measuring effort: manual vs AI-assisted
 
 On the **Annotate** page, open a *Pending* image and use *Timed session*:
@@ -246,14 +287,15 @@ src/ui.py                   shared page header, sections, tables and the theme C
 src/storage.py              image upload, validation, thumbnails, projects and images tables
 src/imaging.py              8-bit RGB copies of TIFF / 16-bit / transparent images
 src/annotation/             annotation tables, canvas component, AI suggestion logic
-src/ai_detection/           YOLO11n (COCO) and YOLOE (open vocabulary), prompts from labels and saved boxes
+src/ai_detection/           YOLO11n (COCO), YOLOE (open vocabulary), optional SAM 3, prompts from labels and saved boxes
 src/export/                 COCO / YOLO export
 src/evaluation/             metrics, evaluation pipeline, dataset conversion, open-vocabulary methods
 src/effort/                 timed sessions and effort report
 scripts/                    model and dataset downloads, export, evaluation and reports
 tests/                      pytest suite
 reports/                    evaluation and effort results
-docs/                       project report, requirement checklist, submission guide
+docs/                       project report, requirement checklist, submission guide, dataset sources
+models/sam3/                optional SAM 3 weights (not in git or the Docker image)
 ```
 
 ## Documentation
@@ -265,7 +307,8 @@ docs/                       project report, requirement checklist, submission gu
 ## Licence note
 
 Ultralytics YOLO is licensed under AGPL-3.0, which applies to software
-that includes it; the four Ultralytics datasets used in the evaluation
+that includes it; the optional SAM 3 weights are under Meta's SAM License
+(downloaded by each user after accepting it, never redistributed here); the four Ultralytics datasets used in the evaluation
 are AGPL-3.0 too, BCCD is MIT and the tomato data CC BY 4.0. That is fine for this course project; a commercial
 closed-source product would need an Ultralytics enterprise licence or a
 different detector.

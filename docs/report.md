@@ -48,6 +48,7 @@ questions this project answers are:
 | AI that follows the project's labels | *Your labels*: an open-vocabulary detector (YOLOE-26l) looks for each label by name or by an optional AI description | Required: the AI must help with new classes. Suggestions use the project's label names |
 | AI for things words do not describe | *Your example boxes*: boxes already saved in the project, including on the current image, become visual prompts | Many domain classes (a defect, a cell type) have no good name for a text model |
 | Everyday objects | *Everyday objects (COCO)*: YOLO11n with 80 fixed classes | Fast and accurate when the classes happen to be COCO ones |
+| More precision when it matters | Optional second model, **SAM 3**, for *Your labels* and *Your example boxes*; offered only when its weights are installed | YOLOE misses objects on hard images; SAM 3 is more accurate but slower, so the user chooses per image. With SAM 3, example mode becomes "draw one box, find the rest in this image" |
 | Review and correct | Each suggestion is a draft: Accept / Reject, move/resize on the canvas, change its label | Nothing enters the dataset without being accepted |
 | Traceability | Every box stores `source` (`manual`, `ai`, `ai_corrected`), confidence and model with prompt type (e.g. `yoloe-26l-seg/examples`) | Measures how useful each kind of AI help was |
 | Progress | Pending / In Progress / Completed per image | Export of finished images only |
@@ -74,8 +75,10 @@ flowchart LR
     A --> S[ai_suggestions.py<br/>drafts, provenance]
     A --> PR[prompts.py<br/>labels and saved boxes to prompts]
     PR --> OV[open_vocab.py<br/>YOLOE-26l, text and visual prompts]
+    PR --> S3[sam3_detector.py<br/>optional SAM 3, text and in-image boxes]
     A --> Y[detector.py<br/>YOLO11n, COCO]
     OV --> IM[imaging.py<br/>8-bit RGB copies]
+    S3 --> IM
     Y --> IM
 
     P --> PJ[projects.py]
@@ -124,6 +127,17 @@ flowchart LR
   all sessions share the model. `prompts.py` maps every prediction back
   to a project label, so a suggestion can never introduce a foreign
   class name. The same code is used by the evaluation.
+- **Optional SAM 3** (`src/ai_detection/sam3_detector.py`): when
+  `models/sam3/sam3.pt` exists, the Annotate page offers it next to
+  YOLOE. It wraps Ultralytics' `SAM3SemanticPredictor`: the image is
+  encoded once, then each label's phrase (or each label's boxes on the
+  current image, with its phrase) is decoded against it. Results go
+  through the same class-agnostic duplicate removal (IoU 0.7) and the
+  same label mapping as YOLOE, so the rest of the app does not know
+  which model answered; the stored `model_name` (`sam3/text`,
+  `sam3/exemplars`) records it. The weights are gated by Meta and
+  about 3.5 GB, so they are not part of the image: Docker mounts
+  `models/sam3/` read-only, and without the file the app is unchanged.
 - **Storage** is SQLite plus files on disk:
 
 | Table | Content |
@@ -165,6 +179,26 @@ labels.
   but slower and heavier; YOLO-World only takes text prompts.
   Fine-tuning a detector per project would be more accurate for one
   domain but needs labelled data first, which is what the tool is for.
+
+**SAM 3** (Meta [17], through Ultralytics) as an optional second model.
+
+- **Problem it solves**: in user tests YOLOE missed many objects and
+  placed some boxes loosely on harder images (e.g. the mixed dataset of
+  section 7.2). SAM 3 is a much larger model trained on far more
+  concepts; its authors report it doubles the accuracy of earlier
+  systems on open-vocabulary concept segmentation [17].
+- **Same prompts as the app already uses**: SAM 3 takes a short noun
+  phrase or boxes around examples, so it fits the label and
+  example-box modes without changing how users work. Its examples
+  must come from the image being searched, which gives a different
+  and useful workflow: draw one box, and SAM 3 boxes the other
+  objects like it.
+- **Why optional, not a replacement**: it is far slower, especially on
+  a CPU (SAM3_SPEED_PLACEHOLDER), and its weights are gated, so a
+  one-command start cannot download them. YOLOE remains the default
+  and the one-command start works without SAM 3.
+- **Licence**: Meta's SAM License; each user downloads the weights after
+  accepting it, and they are not redistributed with the project.
 
 **YOLO11n** (Ultralytics [2]) stays as the *Everyday objects* option:
 2.6 M parameters and 9.3 ms per image here, evaluated on COCO in 6.1.
@@ -280,6 +314,10 @@ F1 at that default is slightly optimistic for new data; mAP, which uses
 all thresholds, is not affected. The numbers show trends between
 methods rather than precise accuracy.
 
+### 6.3 Optional SAM 3 compared with YOLOE
+
+SAM3_EVAL_PLACEHOLDER
+
 ## 7. Effort: manual vs AI-assisted
 
 Effort is measured in two complementary ways: a simulated annotator on
@@ -370,15 +408,17 @@ headline numbers and failure cases here.
 
 ## 8. Testing and reproducibility
 
-- 116 automated tests (`pytest`): database, migrations (including a
+- 126 automated tests (`pytest`): database, migrations (including a
   single-project database moving into projects, and a failed rebuild
   leaving the table unchanged), per-project labels, image types (TIFF,
   BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
   suggestion handling, prompt building and example selection, the YOLOE
   wrapper with the real model, export formats (COCO loads in
   pycocotools), metrics against pycocotools, the evaluation pipeline,
-  dataset conversion (both YOLO folder layouts), the effort statistics
-  and the simulated annotator.
+  dataset conversion (both YOLO folder layouts), the effort statistics,
+  the simulated annotator, and the optional SAM 3 wrapper and its
+  evaluation method (with a stand-in model; one test runs the real
+  SAM 3 when its weights are installed).
 - Headless UI tests (Streamlit AppTest) on the GPU server: projects and
   labels, a 16-bit TIFF in its own project, and all three AI modes on
   real images (the fish the COCO model could not find is suggested as
@@ -425,17 +465,11 @@ reports are bind-mounted from the project folder.
   simulated annotator (7.1) covers more images but models the work
   with partly assumed action costs.
 - **Export** has no train/validation split.
-- **A more precise second model**: on the mixed dataset YOLOE missed
-  objects and placed some boxes loosely. SAM 3 [17] accepts the same
-  kinds of prompts (a phrase, or boxes drawn in the image) and is
-  reported to be considerably more accurate, at a much higher cost in
-  time and memory. Its integration as an optional model was prepared
-  (wrapper, model choice on the Annotate page, evaluation methods,
-  tests with a stand-in model), but Meta's gated weights were not
-  available before the deadline, so it is neither evaluated nor part
-  of this submission.
+- **SAM 3** is optional and needs a GPU for interactive speed; access to
+  its weights depends on Meta approving each user's request.
 - **Licences**: Ultralytics and the four Ultralytics datasets are
-  AGPL-3.0; BCCD is MIT; the tomato data is CC BY 4.0.
+  AGPL-3.0; BCCD is MIT; the tomato data is CC BY 4.0; the optional
+  SAM 3 weights are under Meta's SAM License.
 
 ## 11. References
 
@@ -455,5 +489,5 @@ reports are bind-mounted from the project folder.
 14. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *We Don't Need No Bounding-Boxes: Training Object Class Detectors Using Only Human Verification*. CVPR 2016. https://arxiv.org/abs/1602.08405
 15. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *Extreme Clicking for Efficient Object Annotation*. ICCV 2017, pp. 4930–4939. https://arxiv.org/abs/1708.02750
 16. H. Su, J. Deng, L. Fei-Fei. *Crowdsourcing Annotations for Visual Object Detection*. AAAI Workshop on Human Computation, 2012.
-17. N. Carion et al. (Meta). *SAM 3: Segment Anything with Concepts*. ICLR 2026. https://arxiv.org/abs/2511.16719 (considered as a second model; see section 10)
+17. N. Carion et al. (Meta). *SAM 3: Segment Anything with Concepts*. ICLR 2026. https://arxiv.org/abs/2511.16719. Weights and SAM License: https://huggingface.co/facebook/sam3; code: https://github.com/facebookresearch/sam3
 18. F. Ciaglia, F. S. Zuppichini, P. Guerrie, M. McQuade, J. Solawetz. *Roboflow 100: A Rich, Multi-Domain Object Detection Benchmark*. arXiv:2211.13523, 2022. Six of its datasets (CC BY 4.0) provide the images of the *Mixed domains* dataset; sources per image in `docs/dataset_sources.md`.

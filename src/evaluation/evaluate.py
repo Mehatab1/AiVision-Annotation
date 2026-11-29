@@ -345,6 +345,10 @@ def evaluate_dataset(
 
     images, categories, ground_truths = load_ground_truth(gt_path)
 
+    if method is not None and hasattr(method, "ignore_exemplars"):
+        # Boxes the user drew as exemplars are not scored (see SameImageExemplars).
+        ground_truths = method.ignore_exemplars(ground_truths)
+
     if method is not None:
         model = None
         model_path = Path(method.weights)
