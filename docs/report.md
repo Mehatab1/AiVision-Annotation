@@ -194,7 +194,7 @@ labels.
   and useful workflow: draw one box, and SAM 3 boxes the other
   objects like it.
 - **Why optional, not a replacement**: it is far slower, especially on
-  a CPU (SAM3_SPEED_PLACEHOLDER), and its weights are gated, so a
+  a CPU (about 0.2 s per image on an RTX A6000 and 7 s on 8 CPU threads, against 15 ms and 0.1 s for YOLOE; section 6.3), and its weights are gated, so a
   one-command start cannot download them. YOLOE remains the default
   and the one-command start works without SAM 3.
 - **Licence**: Meta's SAM License; each user downloads the weights after
@@ -316,7 +316,49 @@ methods rather than precise accuracy.
 
 ### 6.3 Optional SAM 3 compared with YOLOE
 
-SAM3_EVAL_PLACEHOLDER
+Optional SAM 3 [17] was run through the same script on the same test
+images (RTX A6000, image size 1008 px, its native resolution); the
+tomato set was not rerun for lack of time. *1 box in the image* gives
+SAM 3 one real box per class of each image, as a user drawing the
+first box would, and leaves those boxes out of the score, so it counts
+only the remaining objects (`reports/evaluation/sam3/`).
+
+| Dataset | YOLOE names | YOLOE 10 example boxes | SAM 3 names | SAM 3 descriptions | SAM 3 1 box in the image (objects scored) |
+|---|---|---|---|---|---|
+| African wildlife | 0.604 | 0.649 | 0.983 | 0.984 | 0.974 (63) |
+| Medical pills | 0.914 | 0.931 | 0.971 | – | 0.983 (376) |
+| Signatures | 0.305 | 0.927 | 0.917 | 0.928 | n/a (0) |
+| Brain tumour (MRI) | 0.305 | 0.683 | 0.184 | 0.018 | n/a (2) |
+| BCCD blood cells | 0.171 | 0.221 | 0.015 | 0.056 | 0.169 (769) |
+
+(mAP@0.5. *n/a*: these images hold one object of a class, so nothing
+is left to score once it is used as the example.)
+
+- **Nameable objects**: from the class name alone SAM 3 matches or beats
+  YOLOE with 10 example boxes (wildlife 0.98 vs 0.65, signatures 0.92
+  vs 0.93, pills 0.97 vs 0.93) and its boxes are tight on wildlife and
+  signatures (mAP@0.5:0.95 0.86 and 0.80). On pills the boxes are found
+  but loose (mAP@0.5:0.95 0.30), so many need adjusting.
+- **Specialist concepts fail**: blood-cell abbreviations (RBC, WBC,
+  Platelets) give 0.015, plain-English descriptions only 0.056; brain
+  tumours by text 0.18. Here YOLOE with example boxes stays better. One
+  box drawn in the image helps SAM 3 on blood cells (0.17) but not
+  beyond YOLOE.
+- **Effort** (simulated as in 7.1, SAM 3 at its default confidence 0.5,
+  `reports/effort/simulated_sam3/`): wildlife 56% time saved (YOLOE
+  names 45%), pills 34% (YOLOE names −1%), signatures 33% (YOLOE names
+  −18%), blood cells −2% with names and 11% with descriptions, brain
+  MRI −31%.
+- **Cost**: median 0.17–0.28 s per image on the A6000 (YOLOE 13–15 ms)
+  and about 7 s per image on 8 CPU threads, against about 0.1 s for
+  YOLOE. Acceptable for one image at a time on a GPU, slow on a laptop.
+- **Confidence**: its best-F1 thresholds were 0.25–0.8 (median about
+  0.55), so the app starts SAM 3's slider at 0.5. As with YOLOE, this
+  was tuned on the same test images.
+
+So the two models complement each other: SAM 3 for objects a phrase
+describes, YOLOE with example boxes for specialist classes and for
+speed. The app therefore offers SAM 3 as a choice, not a replacement.
 
 ## 7. Effort: manual vs AI-assisted
 

@@ -98,7 +98,7 @@ Meta gates the weights, so they are not downloaded with the other models:
    ```bash
    pip install huggingface_hub
    hf auth login                     # paste the token once
-   python scripts/download_sam3.py   # about 3.5 GB
+   python scripts/download_sam3.py   # 3.45 GB, prints its SHA-256
    ```
 
 4. Restart the app. With Docker, `models/sam3/` is mounted into the
@@ -117,7 +117,7 @@ Meta gates the weights, so they are not downloaded with the other models:
 
      If SAM 3 is installed, a **Model** choice appears for the first two modes. With SAM 3, *Your labels* works the same way; *Your example boxes* uses the boxes saved **on the current image**: draw and save one box of a label, and SAM 3 finds the other objects like it in that image.
 
-     The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes with YOLOE and 0.25 for COCO and SAM 3, based on the evaluation below.
+     The confidence slider controls how many suggestions appear. It starts at 0.05 for the first two modes with YOLOE, 0.25 for COCO and 0.5 for SAM 3, based on the evaluation below.
    - Saved boxes are cyan, AI suggestions dashed magenta, the selected box white. Review each suggestion under *Review*: **Accept**, **Reject**, or move/resize it on the canvas and change its label before accepting. A label the model proposes that the project does not have yet (shown as *(new label)*) is created only when you accept it.
    - **Save box** (or **Save all N boxes**) saves every remaining box.
    - **Mark as completed** when every object has a box.
@@ -230,7 +230,23 @@ python scripts/evaluate_generalization.py --methods sam3_names sam3_descriptions
 class of each test image is given as the exemplar and left out of the
 score, so it measures how well SAM 3 finds the remaining objects.
 
-SAM3_RESULTS_PLACEHOLDER
+mAP@0.5 on the same test sets ([`reports/evaluation/sam3/summary.md`](reports/evaluation/sam3/summary.md), RTX A6000):
+
+| Dataset | YOLOE, class names | YOLOE, 10 example boxes | SAM 3, class names | SAM 3, 1 box in the image |
+|---|---|---|---|---|
+| African wildlife | 0.604 | 0.649 | **0.983** | 0.974 |
+| Medical pills | 0.914 | 0.931 | 0.971 | **0.983** |
+| Signatures | 0.305 | **0.927** | 0.917 | n/a (one signature per image) |
+| Brain tumour (MRI) | 0.305 | **0.683** | 0.184 | n/a (2 objects left to score) |
+| BCCD blood cells | 0.171 | **0.221** | 0.015 | 0.169 |
+
+SAM 3 is far better than YOLOE at finding things that a short phrase
+describes (animals, pills, signatures) and needs no example boxes for
+it; it fails on abbreviations and specialist concepts (RBC/WBC, tumour),
+where YOLOE's example boxes stay ahead. That is why it is offered next
+to YOLOE rather than instead of it. It takes about 0.2 s per image on
+the A6000 (YOLOE: 15 ms) and about 7 s on 8 CPU threads. Its slider
+starts at 0.5, the median best-F1 confidence over these datasets.
 
 ## Measuring effort: manual vs AI-assisted
 

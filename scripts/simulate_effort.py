@@ -352,7 +352,7 @@ def write_markdown(path, rows, costs, args):
 
     for setting, title, note in (
         ("app default", "With the app's default confidence",
-         "What a user gets without touching the slider (0.05 for YOLOE, 0.25 for COCO and SAM 3)."),
+         "What a user gets without touching the slider (0.05 for YOLOE, 0.25 for COCO, 0.5 for SAM 3)."),
         ("best F1", "With the confidence at its best-F1 value for the dataset",
          "Optimistic: the threshold was chosen on these test images."),
     ):

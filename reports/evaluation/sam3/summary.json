@@ -1,0 +1,2211 @@
+{
+  "created": "2026-11-29T20:31:12.941520+00:00",
+  "settings": {
+    "prediction_confidence": 0.001,
+    "operating_point_confidence": 0.25
+  },
+  "environment": {
+    "python": "3.12.3",
+    "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+    "torch": "2.9.0+cu128",
+    "ultralytics": "8.4.220",
+    "cuda": true,
+    "gpu": "NVIDIA RTX A6000"
+  },
+  "datasets": {
+    "african-wildlife": {
+      "name": "african-wildlife",
+      "title": "African wildlife",
+      "domain": "animals (2 of 4 classes not in COCO)",
+      "source": "https://github.com/ultralytics/assets/releases/download/v0.0.0/african-wildlife.zip",
+      "source_sha256": "6b97a768bd8c89a4ac6f1fd72549a5af805f68568d8846fd0fe68e30c0040061",
+      "licence": "AGPL-3.0 (Ultralytics dataset)",
+      "classes": [
+        "buffalo",
+        "elephant",
+        "rhino",
+        "zebra"
+      ],
+      "descriptions": {
+        "buffalo": "african buffalo"
+      },
+      "seed": 42,
+      "max_test_images": 100,
+      "test": {
+        "split": "test",
+        "skipped_boxes": 0,
+        "images": 100,
+        "objects": 163,
+        "instances_sha256": "55bd1d9ffcb556eade5f08c28124d50c8a8bb836152f25f9aafd5b2418aee6ab"
+      },
+      "reference": {
+        "split": "train",
+        "skipped_boxes": 0,
+        "images": 1052,
+        "objects": 1931,
+        "instances_sha256": "f6a6b684704c6e58abad28147223f1b89c6d7076e4b401b98619063ac47c215d"
+      },
+      "environment": {
+        "python": "3.12.3",
+        "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+        "torch": "2.9.0+cu128",
+        "ultralytics": "8.4.220",
+        "cuda": true,
+        "gpu": "NVIDIA RTX A6000"
+      }
+    },
+    "bccd": {
+      "name": "bccd",
+      "title": "BCCD blood cells",
+      "domain": "medical microscopy",
+      "source": "https://github.com/Shenggan/BCCD_Dataset/archive/d272fb14cdff6e473fafeeeba32aba5f560e9e43.zip",
+      "source_sha256": "e2ed144a0a2c6dbe351f3ddb09fb8ff2c9ad4f947bdf42b6a52dd4f38a996ba9",
+      "licence": "MIT (Shenggan/BCCD_Dataset)",
+      "classes": [
+        "RBC",
+        "WBC",
+        "Platelets"
+      ],
+      "descriptions": {
+        "RBC": "red blood cell",
+        "WBC": "white blood cell",
+        "Platelets": "platelet"
+      },
+      "seed": 42,
+      "max_test_images": 100,
+      "test": {
+        "split": "test",
+        "skipped_boxes": 0,
+        "images": 72,
+        "objects": 945,
+        "instances_sha256": "c146e0a86e0f9f4e821f5399a7c4d925673eab40541de630b6ef0f9389619cb1"
+      },
+      "reference": {
+        "split": "train",
+        "skipped_boxes": 1,
+        "images": 205,
+        "objects": 2804,
+        "instances_sha256": "498f06c65b385fba64a74a9e674bb518c91be698e82d7252e7050a3a3bcb1065"
+      },
+      "environment": {
+        "python": "3.12.3",
+        "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+        "torch": "2.9.0+cu128",
+        "ultralytics": "8.4.220",
+        "cuda": true,
+        "gpu": "NVIDIA RTX A6000"
+      }
+    },
+    "brain-tumor": {
+      "name": "brain-tumor",
+      "title": "Brain tumour MRI",
+      "domain": "medical imaging (MRI, greyscale)",
+      "source": "https://github.com/ultralytics/assets/releases/download/v0.0.0/brain-tumor.zip",
+      "source_sha256": "25befcebdcc3edd223bc9f650d96446a3aca6f7e31e5f90542c1fc83d137da68",
+      "licence": "AGPL-3.0 (Ultralytics dataset)",
+      "classes": [
+        "tumor"
+      ],
+      "descriptions": {
+        "tumor": "brain tumor"
+      },
+      "seed": 42,
+      "max_test_images": 100,
+      "test": {
+        "split": "val",
+        "skipped_boxes": 0,
+        "images": 100,
+        "objects": 102,
+        "instances_sha256": "a72cad4f9a6f1957eeaa291ad4c771d0dc3a0d1713e9b3b8604c96db52c90509"
+      },
+      "reference": {
+        "split": "train",
+        "skipped_boxes": 0,
+        "images": 994,
+        "objects": 1057,
+        "instances_sha256": "e001dc9ca4af8f7abe1f1469653eecd811c0b72a6b9a115fa830ce9d37636b37"
+      },
+      "environment": {
+        "python": "3.12.3",
+        "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+        "torch": "2.9.0+cu128",
+        "ultralytics": "8.4.220",
+        "cuda": true,
+        "gpu": "NVIDIA RTX A6000"
+      }
+    },
+    "medical-pills": {
+      "name": "medical-pills",
+      "title": "Medical pills",
+      "domain": "products / pharmaceutical",
+      "source": "https://github.com/ultralytics/assets/releases/download/v0.0.0/medical-pills.zip",
+      "source_sha256": "3a15abc491af0e91a835a01bca1e437e3818bf957aab26aba19176db6495ceb5",
+      "licence": "AGPL-3.0 (Ultralytics dataset)",
+      "classes": [
+        "pill"
+      ],
+      "descriptions": {},
+      "seed": 42,
+      "max_test_images": 100,
+      "test": {
+        "split": "val",
+        "skipped_boxes": 0,
+        "images": 23,
+        "objects": 399,
+        "instances_sha256": "6ae271a4b33cf7927961269e45122c5c3f2bf0f45a582b41bf2063d5efc90409"
+      },
+      "reference": {
+        "split": "train",
+        "skipped_boxes": 0,
+        "images": 92,
+        "objects": 1623,
+        "instances_sha256": "51ae0bf6c09d4732ed52c2b3c21fccca86b43db92716b4ffd3637c41d263dff7"
+      },
+      "environment": {
+        "python": "3.12.3",
+        "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+        "torch": "2.9.0+cu128",
+        "ultralytics": "8.4.220",
+        "cuda": true,
+        "gpu": "NVIDIA RTX A6000"
+      }
+    },
+    "signature": {
+      "name": "signature",
+      "title": "Signatures in documents",
+      "domain": "scanned documents",
+      "source": "https://github.com/ultralytics/assets/releases/download/v0.0.0/signature.zip",
+      "source_sha256": "6d7bfafd89bcfffb2fdf21f79df16e1988e30f5aa006b0a27d39b51f3bcae171",
+      "licence": "AGPL-3.0 (Ultralytics dataset)",
+      "classes": [
+        "signature"
+      ],
+      "descriptions": {
+        "signature": "handwritten signature"
+      },
+      "seed": 42,
+      "max_test_images": 100,
+      "test": {
+        "split": "val",
+        "skipped_boxes": 0,
+        "images": 35,
+        "objects": 35,
+        "instances_sha256": "e3117f1b4b563b14b8efcd1ced8df75814678d28bea84743548300eeb93499bc"
+      },
+      "reference": {
+        "split": "train",
+        "skipped_boxes": 0,
+        "images": 143,
+        "objects": 143,
+        "instances_sha256": "aab18724634b2d1fd813b44f421bc696ed40c7744f79d3968019e18a3c4fcbf5"
+      },
+      "environment": {
+        "python": "3.12.3",
+        "platform": "Linux-5.15.0-191-generic-x86_64-with-glibc2.39",
+        "torch": "2.9.0+cu128",
+        "ultralytics": "8.4.220",
+        "cuda": true,
+        "gpu": "NVIDIA RTX A6000"
+      }
+    }
+  },
+  "runs": [
+    {
+      "dataset": "african-wildlife",
+      "method": "sam3_names",
+      "run": "sam3_text_names",
+      "shots": null,
+      "seed": null,
+      "images": 100,
+      "objects": 163,
+      "mAP50": 0.9831707484892261,
+      "mAP50_95": 0.8623336313390626,
+      "precision": 0.7074235807860262,
+      "recall": 0.9938650306748467,
+      "f1": 0.8265306122448979,
+      "best_f1": 0.963855421686747,
+      "best_threshold": 0.8,
+      "best_precision": 0.9467455621301775,
+      "best_recall": 0.9815950920245399,
+      "ms_per_image": 275.92541091144085,
+      "sweep": {
+        "0.01": {
+          "precision": 0.01601808176100629,
+          "recall": 1.0,
+          "f1": 0.03153109585066254
+        },
+        "0.02": {
+          "precision": 0.04502501389660923,
+          "recall": 0.9938650306748467,
+          "f1": 0.08614730124966764
+        },
+        "0.03": {
+          "precision": 0.08363448631905007,
+          "recall": 0.9938650306748467,
+          "f1": 0.15428571428571428
+        },
+        "0.04": {
+          "precision": 0.1302250803858521,
+          "recall": 0.9938650306748467,
+          "f1": 0.2302771855010661
+        },
+        "0.05": {
+          "precision": 0.17381974248927037,
+          "recall": 0.9938650306748467,
+          "f1": 0.29589041095890406
+        },
+        "0.1": {
+          "precision": 0.4153846153846154,
+          "recall": 0.9938650306748467,
+          "f1": 0.5858951175406871
+        },
+        "0.15": {
+          "precision": 0.5724381625441696,
+          "recall": 0.9938650306748467,
+          "f1": 0.726457399103139
+        },
+        "0.2": {
+          "precision": 0.6532258064516129,
+          "recall": 0.9938650306748467,
+          "f1": 0.7883211678832116
+        },
+        "0.25": {
+          "precision": 0.7074235807860262,
+          "recall": 0.9938650306748467,
+          "f1": 0.8265306122448979
+        },
+        "0.3": {
+          "precision": 0.7465437788018433,
+          "recall": 0.9938650306748467,
+          "f1": 0.8526315789473684
+        },
+        "0.35": {
+          "precision": 0.8059701492537313,
+          "recall": 0.9938650306748467,
+          "f1": 0.8901098901098901
+        },
+        "0.4": {
+          "precision": 0.8350515463917526,
+          "recall": 0.9938650306748467,
+          "f1": 0.907563025210084
+        },
+        "0.45": {
+          "precision": 0.8571428571428571,
+          "recall": 0.9938650306748467,
+          "f1": 0.9204545454545454
+        },
+        "0.5": {
+          "precision": 0.8709677419354839,
+          "recall": 0.9938650306748467,
+          "f1": 0.9283667621776504
+        },
+        "0.55": {
+          "precision": 0.8804347826086957,
+          "recall": 0.9938650306748467,
+          "f1": 0.9337175792507204
+        },
+        "0.6": {
+          "precision": 0.9,
+          "recall": 0.9938650306748467,
+          "f1": 0.9446064139941692
+        },
+        "0.65": {
+          "precision": 0.9101123595505618,
+          "recall": 0.9938650306748467,
+          "f1": 0.9501466275659824
+        },
+        "0.7": {
+          "precision": 0.9310344827586207,
+          "recall": 0.9938650306748467,
+          "f1": 0.9614243323442138
+        },
+        "0.75": {
+          "precision": 0.936046511627907,
+          "recall": 0.9877300613496932,
+          "f1": 0.9611940298507463
+        },
+        "0.8": {
+          "precision": 0.9467455621301775,
+          "recall": 0.9815950920245399,
+          "f1": 0.963855421686747
+        },
+        "0.85": {
+          "precision": 0.9805194805194806,
+          "recall": 0.9263803680981595,
+          "f1": 0.9526813880126184
+        },
+        "0.9": {
+          "precision": 0.9922480620155039,
+          "recall": 0.7852760736196319,
+          "f1": 0.8767123287671234
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.5398773006134969,
+          "f1": 0.701195219123506
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (class names)",
+        "prompts": {
+          "buffalo": "buffalo",
+          "elephant": "elephant",
+          "rhino": "rhino",
+          "zebra": "zebra"
+        }
+      }
+    },
+    {
+      "dataset": "african-wildlife",
+      "method": "sam3_descriptions",
+      "run": "sam3_text_descriptions",
+      "shots": null,
+      "seed": null,
+      "images": 100,
+      "objects": 163,
+      "mAP50": 0.9844619773456407,
+      "mAP50_95": 0.8639094585530884,
+      "precision": 0.7117903930131004,
+      "recall": 1.0,
+      "f1": 0.8316326530612245,
+      "best_f1": 0.9673590504451038,
+      "best_threshold": 0.7,
+      "best_precision": 0.9367816091954023,
+      "best_recall": 1.0,
+      "ms_per_image": 276.02264285087585,
+      "sweep": {
+        "0.01": {
+          "precision": 0.01639344262295082,
+          "recall": 1.0,
+          "f1": 0.03225806451612903
+        },
+        "0.02": {
+          "precision": 0.04637268847795164,
+          "recall": 1.0,
+          "f1": 0.08863512778684068
+        },
+        "0.03": {
+          "precision": 0.08647214854111406,
+          "recall": 1.0,
+          "f1": 0.1591796875
+        },
+        "0.04": {
+          "precision": 0.13371616078753076,
+          "recall": 1.0,
+          "f1": 0.23589001447178
+        },
+        "0.05": {
+          "precision": 0.17736670293797607,
+          "recall": 1.0,
+          "f1": 0.3012939001848429
+        },
+        "0.1": {
+          "precision": 0.41581632653061223,
+          "recall": 1.0,
+          "f1": 0.5873873873873874
+        },
+        "0.15": {
+          "precision": 0.5759717314487632,
+          "recall": 1.0,
+          "f1": 0.7309417040358743
+        },
+        "0.2": {
+          "precision": 0.6546184738955824,
+          "recall": 1.0,
+          "f1": 0.7912621359223301
+        },
+        "0.25": {
+          "precision": 0.7117903930131004,
+          "recall": 1.0,
+          "f1": 0.8316326530612245
+        },
+        "0.3": {
+          "precision": 0.7442922374429224,
+          "recall": 1.0,
+          "f1": 0.8534031413612565
+        },
+        "0.35": {
+          "precision": 0.8029556650246306,
+          "recall": 1.0,
+          "f1": 0.8907103825136612
+        },
+        "0.4": {
+          "precision": 0.8316326530612245,
+          "recall": 1.0,
+          "f1": 0.9080779944289693
+        },
+        "0.45": {
+          "precision": 0.8534031413612565,
+          "recall": 1.0,
+          "f1": 0.9209039548022598
+        },
+        "0.5": {
+          "precision": 0.8716577540106952,
+          "recall": 1.0,
+          "f1": 0.9314285714285715
+        },
+        "0.55": {
+          "precision": 0.8858695652173914,
+          "recall": 1.0,
+          "f1": 0.9394812680115274
+        },
+        "0.6": {
+          "precision": 0.9055555555555556,
+          "recall": 1.0,
+          "f1": 0.9504373177842567
+        },
+        "0.65": {
+          "precision": 0.9157303370786517,
+          "recall": 1.0,
+          "f1": 0.9560117302052786
+        },
+        "0.7": {
+          "precision": 0.9367816091954023,
+          "recall": 1.0,
+          "f1": 0.9673590504451038
+        },
+        "0.75": {
+          "precision": 0.9364161849710982,
+          "recall": 0.9938650306748467,
+          "f1": 0.9642857142857142
+        },
+        "0.8": {
+          "precision": 0.9464285714285714,
+          "recall": 0.9754601226993865,
+          "f1": 0.960725075528701
+        },
+        "0.85": {
+          "precision": 0.9735099337748344,
+          "recall": 0.901840490797546,
+          "f1": 0.9363057324840763
+        },
+        "0.9": {
+          "precision": 0.9928057553956835,
+          "recall": 0.8466257668711656,
+          "f1": 0.9139072847682119
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.5460122699386503,
+          "f1": 0.7063492063492063
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (descriptions)",
+        "prompts": {
+          "buffalo": "african buffalo",
+          "elephant": "elephant",
+          "rhino": "rhino",
+          "zebra": "zebra"
+        }
+      }
+    },
+    {
+      "dataset": "african-wildlife",
+      "method": "sam3_exemplars",
+      "run": "sam3_exemplars",
+      "shots": null,
+      "seed": 0,
+      "images": 100,
+      "objects": 63,
+      "mAP50": 0.9740060212917845,
+      "mAP50_95": 0.802304878682892,
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.8571428571428571,
+      "best_f1": 0.9545454545454545,
+      "best_threshold": 0.75,
+      "best_precision": 0.9130434782608695,
+      "best_recall": 1.0,
+      "ms_per_image": 166.38409718871117,
+      "sweep": {
+        "0.01": {
+          "precision": 0.021612349914236707,
+          "recall": 1.0,
+          "f1": 0.04231027535258563
+        },
+        "0.02": {
+          "precision": 0.05855018587360595,
+          "recall": 1.0,
+          "f1": 0.1106233538191396
+        },
+        "0.03": {
+          "precision": 0.10552763819095477,
+          "recall": 1.0,
+          "f1": 0.19090909090909092
+        },
+        "0.04": {
+          "precision": 0.16112531969309463,
+          "recall": 1.0,
+          "f1": 0.2775330396475771
+        },
+        "0.05": {
+          "precision": 0.21724137931034482,
+          "recall": 1.0,
+          "f1": 0.35694050991501414
+        },
+        "0.1": {
+          "precision": 0.49606299212598426,
+          "recall": 1.0,
+          "f1": 0.6631578947368421
+        },
+        "0.15": {
+          "precision": 0.6116504854368932,
+          "recall": 1.0,
+          "f1": 0.7590361445783133
+        },
+        "0.2": {
+          "precision": 0.6774193548387096,
+          "recall": 1.0,
+          "f1": 0.8076923076923077
+        },
+        "0.25": {
+          "precision": 0.75,
+          "recall": 1.0,
+          "f1": 0.8571428571428571
+        },
+        "0.3": {
+          "precision": 0.8076923076923077,
+          "recall": 1.0,
+          "f1": 0.8936170212765957
+        },
+        "0.35": {
+          "precision": 0.8289473684210527,
+          "recall": 1.0,
+          "f1": 0.9064748201438849
+        },
+        "0.4": {
+          "precision": 0.8289473684210527,
+          "recall": 1.0,
+          "f1": 0.9064748201438849
+        },
+        "0.45": {
+          "precision": 0.8289473684210527,
+          "recall": 1.0,
+          "f1": 0.9064748201438849
+        },
+        "0.5": {
+          "precision": 0.8513513513513513,
+          "recall": 1.0,
+          "f1": 0.9197080291970803
+        },
+        "0.55": {
+          "precision": 0.863013698630137,
+          "recall": 1.0,
+          "f1": 0.9264705882352942
+        },
+        "0.6": {
+          "precision": 0.8873239436619719,
+          "recall": 1.0,
+          "f1": 0.9402985074626865
+        },
+        "0.65": {
+          "precision": 0.8873239436619719,
+          "recall": 1.0,
+          "f1": 0.9402985074626865
+        },
+        "0.7": {
+          "precision": 0.9,
+          "recall": 1.0,
+          "f1": 0.9473684210526316
+        },
+        "0.75": {
+          "precision": 0.9130434782608695,
+          "recall": 1.0,
+          "f1": 0.9545454545454545
+        },
+        "0.8": {
+          "precision": 0.9130434782608695,
+          "recall": 1.0,
+          "f1": 0.9545454545454545
+        },
+        "0.85": {
+          "precision": 0.9253731343283582,
+          "recall": 0.9841269841269841,
+          "f1": 0.9538461538461538
+        },
+        "0.9": {
+          "precision": 0.9661016949152542,
+          "recall": 0.9047619047619048,
+          "f1": 0.9344262295081968
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.5079365079365079,
+          "f1": 0.6736842105263158
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "one exemplar box per class in the same image (seed 0)"
+      }
+    },
+    {
+      "dataset": "bccd",
+      "method": "sam3_names",
+      "run": "sam3_text_names",
+      "shots": null,
+      "seed": null,
+      "images": 72,
+      "objects": 945,
+      "mAP50": 0.015223851907417678,
+      "mAP50_95": 0.004307237119844226,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "best_f1": 0.013986013986013986,
+      "best_threshold": 0.01,
+      "best_precision": 0.008744038155802861,
+      "best_recall": 0.03492063492063492,
+      "ms_per_image": 244.24382019788027,
+      "sweep": {
+        "0.01": {
+          "precision": 0.008744038155802861,
+          "recall": 0.03492063492063492,
+          "f1": 0.013986013986013986
+        },
+        "0.02": {
+          "precision": 0.008767405879319236,
+          "recall": 0.01798941798941799,
+          "f1": 0.011789181692094312
+        },
+        "0.03": {
+          "precision": 0.009287925696594427,
+          "recall": 0.009523809523809525,
+          "f1": 0.009404388714733543
+        },
+        "0.04": {
+          "precision": 0.00931098696461825,
+          "recall": 0.005291005291005291,
+          "f1": 0.006747638326585695
+        },
+        "0.05": {
+          "precision": 0.006172839506172839,
+          "recall": 0.0021164021164021165,
+          "f1": 0.003152088258471237
+        },
+        "0.1": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.15": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.2": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.25": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.3": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.35": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.4": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.45": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.5": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.55": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.6": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.65": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.7": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.75": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.8": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.85": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.9": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (class names)",
+        "prompts": {
+          "RBC": "RBC",
+          "WBC": "WBC",
+          "Platelets": "Platelets"
+        }
+      }
+    },
+    {
+      "dataset": "bccd",
+      "method": "sam3_descriptions",
+      "run": "sam3_text_descriptions",
+      "shots": null,
+      "seed": null,
+      "images": 72,
+      "objects": 945,
+      "mAP50": 0.055734829065201524,
+      "mAP50_95": 0.02621840464351255,
+      "precision": 0.1014593467685893,
+      "recall": 0.308994708994709,
+      "f1": 0.15275961286947423,
+      "best_f1": 0.1803084223013049,
+      "best_threshold": 0.5,
+      "best_precision": 0.14393939393939395,
+      "best_recall": 0.24126984126984127,
+      "ms_per_image": 260.25452744215727,
+      "sweep": {
+        "0.01": {
+          "precision": 0.015941962016542674,
+          "recall": 0.36507936507936506,
+          "f1": 0.030549898167006106
+        },
+        "0.02": {
+          "precision": 0.016640138908985674,
+          "recall": 0.36507936507936506,
+          "f1": 0.03182950456684196
+        },
+        "0.03": {
+          "precision": 0.018884594146880176,
+          "recall": 0.3619047619047619,
+          "f1": 0.03589609026502231
+        },
+        "0.04": {
+          "precision": 0.022325520492339924,
+          "recall": 0.36084656084656086,
+          "f1": 0.04204944817806277
+        },
+        "0.05": {
+          "precision": 0.026336355110972178,
+          "recall": 0.3566137566137566,
+          "f1": 0.04905028746088349
+        },
+        "0.1": {
+          "precision": 0.049651972157772624,
+          "recall": 0.3396825396825397,
+          "f1": 0.08663967611336032
+        },
+        "0.15": {
+          "precision": 0.069011875420121,
+          "recall": 0.32592592592592595,
+          "f1": 0.11390532544378698
+        },
+        "0.2": {
+          "precision": 0.08650519031141868,
+          "recall": 0.31746031746031744,
+          "f1": 0.13596193065941534
+        },
+        "0.25": {
+          "precision": 0.1014593467685893,
+          "recall": 0.308994708994709,
+          "f1": 0.15275961286947423
+        },
+        "0.3": {
+          "precision": 0.11473380107304994,
+          "recall": 0.29417989417989415,
+          "f1": 0.16508313539192399
+        },
+        "0.35": {
+          "precision": 0.12334593572778828,
+          "recall": 0.2761904761904762,
+          "f1": 0.1705325057170859
+        },
+        "0.4": {
+          "precision": 0.13365539452495975,
+          "recall": 0.2634920634920635,
+          "f1": 0.17735042735042736
+        },
+        "0.45": {
+          "precision": 0.13943990665110853,
+          "recall": 0.2529100529100529,
+          "f1": 0.17976682963520121
+        },
+        "0.5": {
+          "precision": 0.14393939393939395,
+          "recall": 0.24126984126984127,
+          "f1": 0.1803084223013049
+        },
+        "0.55": {
+          "precision": 0.14517218095881163,
+          "recall": 0.2275132275132275,
+          "f1": 0.17724649629018963
+        },
+        "0.6": {
+          "precision": 0.14667630057803469,
+          "recall": 0.21481481481481482,
+          "f1": 0.17432374409617862
+        },
+        "0.65": {
+          "precision": 0.14175058094500387,
+          "recall": 0.19365079365079366,
+          "f1": 0.16368515205724507
+        },
+        "0.7": {
+          "precision": 0.1423699914748508,
+          "recall": 0.17671957671957672,
+          "f1": 0.15769593956562794
+        },
+        "0.75": {
+          "precision": 0.13470993117010815,
+          "recall": 0.14497354497354498,
+          "f1": 0.13965341488277266
+        },
+        "0.8": {
+          "precision": 0.11715976331360947,
+          "recall": 0.10476190476190476,
+          "f1": 0.11061452513966481
+        },
+        "0.85": {
+          "precision": 0.090311986863711,
+          "recall": 0.0582010582010582,
+          "f1": 0.07078507078507079
+        },
+        "0.9": {
+          "precision": 0.08401084010840108,
+          "recall": 0.0328042328042328,
+          "f1": 0.0471841704718417
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (descriptions)",
+        "prompts": {
+          "RBC": "red blood cell",
+          "WBC": "white blood cell",
+          "Platelets": "platelet"
+        }
+      }
+    },
+    {
+      "dataset": "bccd",
+      "method": "sam3_exemplars",
+      "run": "sam3_exemplars",
+      "shots": null,
+      "seed": 0,
+      "images": 72,
+      "objects": 769,
+      "mAP50": 0.16899808669756733,
+      "mAP50_95": 0.07101542938700724,
+      "precision": 0.261295590636908,
+      "recall": 0.6241872561768531,
+      "f1": 0.3683806600153492,
+      "best_f1": 0.38270469181232747,
+      "best_threshold": 0.3,
+      "best_precision": 0.296085409252669,
+      "best_recall": 0.540962288686606,
+      "ms_per_image": 308.7543835863471,
+      "sweep": {
+        "0.01": {
+          "precision": 0.03066397598070581,
+          "recall": 0.8101430429128739,
+          "f1": 0.059091340225742195
+        },
+        "0.02": {
+          "precision": 0.036412598056433675,
+          "recall": 0.8088426527958388,
+          "f1": 0.06968797266259594
+        },
+        "0.03": {
+          "precision": 0.04424268626603257,
+          "recall": 0.7984395318595578,
+          "f1": 0.0838396941353178
+        },
+        "0.04": {
+          "precision": 0.053591790193842644,
+          "recall": 0.7945383615084526,
+          "f1": 0.10041084634346753
+        },
+        "0.05": {
+          "precision": 0.0635856405937467,
+          "recall": 0.7854356306892067,
+          "f1": 0.1176470588235294
+        },
+        "0.1": {
+          "precision": 0.11892556899733443,
+          "recall": 0.7542262678803641,
+          "f1": 0.20545518951470068
+        },
+        "0.15": {
+          "precision": 0.17014203686914475,
+          "recall": 0.7321196358907672,
+          "f1": 0.27611574301128006
+        },
+        "0.2": {
+          "precision": 0.2176759410801964,
+          "recall": 0.6918075422626788,
+          "f1": 0.3311546840958605
+        },
+        "0.25": {
+          "precision": 0.261295590636908,
+          "recall": 0.6241872561768531,
+          "f1": 0.3683806600153492
+        },
+        "0.3": {
+          "precision": 0.296085409252669,
+          "recall": 0.540962288686606,
+          "f1": 0.38270469181232747
+        },
+        "0.35": {
+          "precision": 0.3196078431372549,
+          "recall": 0.42392717815344605,
+          "f1": 0.3644494130799329
+        },
+        "0.4": {
+          "precision": 0.3462566844919786,
+          "recall": 0.3368010403120936,
+          "f1": 0.34146341463414637
+        },
+        "0.45": {
+          "precision": 0.3893129770992366,
+          "recall": 0.26527958387516254,
+          "f1": 0.31554524361948955
+        },
+        "0.5": {
+          "precision": 0.4404432132963989,
+          "recall": 0.2067620286085826,
+          "f1": 0.2814159292035398
+        },
+        "0.55": {
+          "precision": 0.4698275862068966,
+          "recall": 0.14174252275682706,
+          "f1": 0.2177822177822178
+        },
+        "0.6": {
+          "precision": 0.5352112676056338,
+          "recall": 0.0988296488946684,
+          "f1": 0.1668496158068057
+        },
+        "0.65": {
+          "precision": 0.5463917525773195,
+          "recall": 0.06892067620286085,
+          "f1": 0.12240184757505775
+        },
+        "0.7": {
+          "precision": 0.5961538461538461,
+          "recall": 0.04031209362808843,
+          "f1": 0.07551766138855055
+        },
+        "0.75": {
+          "precision": 0.7619047619047619,
+          "recall": 0.02080624187256177,
+          "f1": 0.04050632911392406
+        },
+        "0.8": {
+          "precision": 0.9,
+          "recall": 0.011703511053315995,
+          "f1": 0.023106546854942234
+        },
+        "0.85": {
+          "precision": 1.0,
+          "recall": 0.002600780234070221,
+          "f1": 0.005188067444876784
+        },
+        "0.9": {
+          "precision": 1.0,
+          "recall": 0.0013003901170351106,
+          "f1": 0.0025974025974025974
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.0013003901170351106,
+          "f1": 0.0025974025974025974
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "one exemplar box per class in the same image (seed 0)"
+      }
+    },
+    {
+      "dataset": "brain-tumor",
+      "method": "sam3_names",
+      "run": "sam3_text_names",
+      "shots": null,
+      "seed": null,
+      "images": 100,
+      "objects": 102,
+      "mAP50": 0.18438065473348808,
+      "mAP50_95": 0.04855696237213518,
+      "precision": 0.21,
+      "recall": 0.20588235294117646,
+      "f1": 0.20792079207920788,
+      "best_f1": 0.2451612903225807,
+      "best_threshold": 0.55,
+      "best_precision": 0.3584905660377358,
+      "best_recall": 0.18627450980392157,
+      "ms_per_image": 164.67848885804415,
+      "sweep": {
+        "0.01": {
+          "precision": 0.00655383507382067,
+          "recall": 0.8921568627450981,
+          "f1": 0.013012082648173304
+        },
+        "0.02": {
+          "precision": 0.009973877938731893,
+          "recall": 0.8235294117647058,
+          "f1": 0.01970905678085406
+        },
+        "0.03": {
+          "precision": 0.01647909967845659,
+          "recall": 0.803921568627451,
+          "f1": 0.03229617959826703
+        },
+        "0.04": {
+          "precision": 0.024343369634849454,
+          "recall": 0.7450980392156863,
+          "f1": 0.04714640198511166
+        },
+        "0.05": {
+          "precision": 0.029468599033816423,
+          "recall": 0.5980392156862745,
+          "f1": 0.056169429097605895
+        },
+        "0.1": {
+          "precision": 0.07584830339321358,
+          "recall": 0.37254901960784315,
+          "f1": 0.12603648424543948
+        },
+        "0.15": {
+          "precision": 0.11814345991561181,
+          "recall": 0.27450980392156865,
+          "f1": 0.16519174041297935
+        },
+        "0.2": {
+          "precision": 0.18382352941176472,
+          "recall": 0.24509803921568626,
+          "f1": 0.21008403361344535
+        },
+        "0.25": {
+          "precision": 0.21,
+          "recall": 0.20588235294117646,
+          "f1": 0.20792079207920788
+        },
+        "0.3": {
+          "precision": 0.2159090909090909,
+          "recall": 0.18627450980392157,
+          "f1": 0.2
+        },
+        "0.35": {
+          "precision": 0.24358974358974358,
+          "recall": 0.18627450980392157,
+          "f1": 0.21111111111111108
+        },
+        "0.4": {
+          "precision": 0.2835820895522388,
+          "recall": 0.18627450980392157,
+          "f1": 0.22485207100591714
+        },
+        "0.45": {
+          "precision": 0.2923076923076923,
+          "recall": 0.18627450980392157,
+          "f1": 0.2275449101796407
+        },
+        "0.5": {
+          "precision": 0.31666666666666665,
+          "recall": 0.18627450980392157,
+          "f1": 0.2345679012345679
+        },
+        "0.55": {
+          "precision": 0.3584905660377358,
+          "recall": 0.18627450980392157,
+          "f1": 0.2451612903225807
+        },
+        "0.6": {
+          "precision": 0.36,
+          "recall": 0.17647058823529413,
+          "f1": 0.2368421052631579
+        },
+        "0.65": {
+          "precision": 0.3695652173913043,
+          "recall": 0.16666666666666666,
+          "f1": 0.22972972972972974
+        },
+        "0.7": {
+          "precision": 0.4146341463414634,
+          "recall": 0.16666666666666666,
+          "f1": 0.23776223776223773
+        },
+        "0.75": {
+          "precision": 0.42857142857142855,
+          "recall": 0.14705882352941177,
+          "f1": 0.21897810218978103
+        },
+        "0.8": {
+          "precision": 0.6086956521739131,
+          "recall": 0.13725490196078433,
+          "f1": 0.22400000000000006
+        },
+        "0.85": {
+          "precision": 0.6666666666666666,
+          "recall": 0.09803921568627451,
+          "f1": 0.17094017094017092
+        },
+        "0.9": {
+          "precision": 1.0,
+          "recall": 0.00980392156862745,
+          "f1": 0.01941747572815534
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (class names)",
+        "prompts": {
+          "tumor": "tumor"
+        }
+      }
+    },
+    {
+      "dataset": "brain-tumor",
+      "method": "sam3_descriptions",
+      "run": "sam3_text_descriptions",
+      "shots": null,
+      "seed": null,
+      "images": 100,
+      "objects": 102,
+      "mAP50": 0.018158983719648643,
+      "mAP50_95": 0.0048451759103796295,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "best_f1": 0.0,
+      "best_threshold": 0.01,
+      "best_precision": 0.0,
+      "best_recall": 0.0,
+      "ms_per_image": 154.75375391542912,
+      "sweep": {
+        "0.01": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.02": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.03": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.04": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.05": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.1": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.15": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.2": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.25": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.3": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.35": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.4": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.45": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.5": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.55": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.6": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.65": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.7": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.75": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.8": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.85": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.9": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (descriptions)",
+        "prompts": {
+          "tumor": "brain tumor"
+        }
+      }
+    },
+    {
+      "dataset": "brain-tumor",
+      "method": "sam3_exemplars",
+      "run": "sam3_exemplars",
+      "shots": null,
+      "seed": 0,
+      "images": 100,
+      "objects": 2,
+      "mAP50": 0.8349834983498351,
+      "mAP50_95": 0.18635656018432034,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4,
+      "best_f1": 0.6666666666666666,
+      "best_threshold": 0.5,
+      "best_precision": 1.0,
+      "best_recall": 0.5,
+      "ms_per_image": 169.26337499171495,
+      "sweep": {
+        "0.01": {
+          "precision": 0.0003147623544224111,
+          "recall": 1.0,
+          "f1": 0.0006293266205160479
+        },
+        "0.02": {
+          "precision": 0.0008928571428571428,
+          "recall": 1.0,
+          "f1": 0.0017841213202497768
+        },
+        "0.03": {
+          "precision": 0.0017969451931716084,
+          "recall": 1.0,
+          "f1": 0.003587443946188341
+        },
+        "0.04": {
+          "precision": 0.0034904013961605585,
+          "recall": 1.0,
+          "f1": 0.006956521739130435
+        },
+        "0.05": {
+          "precision": 0.005263157894736842,
+          "recall": 1.0,
+          "f1": 0.010471204188481674
+        },
+        "0.1": {
+          "precision": 0.023809523809523808,
+          "recall": 1.0,
+          "f1": 0.046511627906976744
+        },
+        "0.15": {
+          "precision": 0.06451612903225806,
+          "recall": 1.0,
+          "f1": 0.12121212121212122
+        },
+        "0.2": {
+          "precision": 0.125,
+          "recall": 1.0,
+          "f1": 0.2222222222222222
+        },
+        "0.25": {
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1": 0.4
+        },
+        "0.3": {
+          "precision": 0.3333333333333333,
+          "recall": 1.0,
+          "f1": 0.5
+        },
+        "0.35": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "0.4": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "0.45": {
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        "0.5": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "0.55": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "0.6": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "0.65": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "0.7": {
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        },
+        "0.75": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.8": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.85": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.9": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "one exemplar box per class in the same image (seed 0)"
+      }
+    },
+    {
+      "dataset": "medical-pills",
+      "method": "sam3_names",
+      "run": "sam3_text_names",
+      "shots": null,
+      "seed": null,
+      "images": 23,
+      "objects": 399,
+      "mAP50": 0.9706608811673139,
+      "mAP50_95": 0.29743140137144225,
+      "precision": 0.5897435897435898,
+      "recall": 0.9799498746867168,
+      "f1": 0.7363465160075329,
+      "best_f1": 0.9506172839506173,
+      "best_threshold": 0.75,
+      "best_precision": 0.9367396593673966,
+      "best_recall": 0.9649122807017544,
+      "ms_per_image": 171.9740810804069,
+      "sweep": {
+        "0.01": {
+          "precision": 0.09861248761149653,
+          "recall": 0.9974937343358395,
+          "f1": 0.1794813979706877
+        },
+        "0.02": {
+          "precision": 0.11351968054763263,
+          "recall": 0.9974937343358395,
+          "f1": 0.20384122919334186
+        },
+        "0.03": {
+          "precision": 0.14895209580838323,
+          "recall": 0.9974937343358395,
+          "f1": 0.2591989579941387
+        },
+        "0.04": {
+          "precision": 0.18349469801751958,
+          "recall": 0.9974937343358395,
+          "f1": 0.30996884735202496
+        },
+        "0.05": {
+          "precision": 0.21548456957227938,
+          "recall": 0.9974937343358395,
+          "f1": 0.3544078361531612
+        },
+        "0.1": {
+          "precision": 0.34280792420327305,
+          "recall": 0.9974937343358395,
+          "f1": 0.5102564102564102
+        },
+        "0.15": {
+          "precision": 0.4541284403669725,
+          "recall": 0.9924812030075187,
+          "f1": 0.6231313926042485
+        },
+        "0.2": {
+          "precision": 0.5382513661202186,
+          "recall": 0.9874686716791979,
+          "f1": 0.6967285587975243
+        },
+        "0.25": {
+          "precision": 0.5897435897435898,
+          "recall": 0.9799498746867168,
+          "f1": 0.7363465160075329
+        },
+        "0.3": {
+          "precision": 0.6339869281045751,
+          "recall": 0.9724310776942355,
+          "f1": 0.7675568743818002
+        },
+        "0.35": {
+          "precision": 0.6843033509700176,
+          "recall": 0.9724310776942355,
+          "f1": 0.8033126293995858
+        },
+        "0.4": {
+          "precision": 0.7348484848484849,
+          "recall": 0.9724310776942355,
+          "f1": 0.837108953613808
+        },
+        "0.45": {
+          "precision": 0.7886178861788617,
+          "recall": 0.9724310776942355,
+          "f1": 0.8709315375982043
+        },
+        "0.5": {
+          "precision": 0.8362068965517241,
+          "recall": 0.9724310776942355,
+          "f1": 0.899188876013905
+        },
+        "0.55": {
+          "precision": 0.8699551569506726,
+          "recall": 0.9724310776942355,
+          "f1": 0.9183431952662721
+        },
+        "0.6": {
+          "precision": 0.8919540229885058,
+          "recall": 0.9724310776942355,
+          "f1": 0.9304556354916067
+        },
+        "0.65": {
+          "precision": 0.9105882352941177,
+          "recall": 0.9699248120300752,
+          "f1": 0.9393203883495146
+        },
+        "0.7": {
+          "precision": 0.9278846153846154,
+          "recall": 0.9674185463659147,
+          "f1": 0.9472392638036811
+        },
+        "0.75": {
+          "precision": 0.9367396593673966,
+          "recall": 0.9649122807017544,
+          "f1": 0.9506172839506173
+        },
+        "0.8": {
+          "precision": 0.9454094292803971,
+          "recall": 0.9548872180451128,
+          "f1": 0.9501246882793017
+        },
+        "0.85": {
+          "precision": 0.9683377308707124,
+          "recall": 0.9197994987468672,
+          "f1": 0.9434447300771209
+        },
+        "0.9": {
+          "precision": 0.9868852459016394,
+          "recall": 0.7543859649122807,
+          "f1": 0.8551136363636364
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.06766917293233082,
+          "f1": 0.1267605633802817
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (class names)",
+        "prompts": {
+          "pill": "pill"
+        }
+      }
+    },
+    {
+      "dataset": "medical-pills",
+      "method": "sam3_exemplars",
+      "run": "sam3_exemplars",
+      "shots": null,
+      "seed": 0,
+      "images": 23,
+      "objects": 376,
+      "mAP50": 0.9830962136921836,
+      "mAP50_95": 0.43243763281012215,
+      "precision": 0.5266106442577031,
+      "recall": 1.0,
+      "f1": 0.689908256880734,
+      "best_f1": 0.9565217391304348,
+      "best_threshold": 0.75,
+      "best_precision": 0.9477806788511749,
+      "best_recall": 0.9654255319148937,
+      "ms_per_image": 175.04987632855773,
+      "sweep": {
+        "0.01": {
+          "precision": 0.1140430694570822,
+          "recall": 1.0,
+          "f1": 0.2047372719847536
+        },
+        "0.02": {
+          "precision": 0.1448382126348228,
+          "recall": 1.0,
+          "f1": 0.2530282637954239
+        },
+        "0.03": {
+          "precision": 0.18076923076923077,
+          "recall": 1.0,
+          "f1": 0.3061889250814332
+        },
+        "0.04": {
+          "precision": 0.2154727793696275,
+          "recall": 1.0,
+          "f1": 0.3545497406883545
+        },
+        "0.05": {
+          "precision": 0.24983388704318937,
+          "recall": 1.0,
+          "f1": 0.39978734715576825
+        },
+        "0.1": {
+          "precision": 0.34782608695652173,
+          "recall": 1.0,
+          "f1": 0.5161290322580645
+        },
+        "0.15": {
+          "precision": 0.4038668098818475,
+          "recall": 1.0,
+          "f1": 0.5753634276970161
+        },
+        "0.2": {
+          "precision": 0.4590964590964591,
+          "recall": 1.0,
+          "f1": 0.6292887029288703
+        },
+        "0.25": {
+          "precision": 0.5266106442577031,
+          "recall": 1.0,
+          "f1": 0.689908256880734
+        },
+        "0.3": {
+          "precision": 0.5961844197138315,
+          "recall": 0.9973404255319149,
+          "f1": 0.7462686567164178
+        },
+        "0.35": {
+          "precision": 0.6648936170212766,
+          "recall": 0.9973404255319149,
+          "f1": 0.797872340425532
+        },
+        "0.4": {
+          "precision": 0.7352941176470589,
+          "recall": 0.9973404255319149,
+          "f1": 0.8465011286681716
+        },
+        "0.45": {
+          "precision": 0.7780082987551867,
+          "recall": 0.9973404255319149,
+          "f1": 0.8741258741258742
+        },
+        "0.5": {
+          "precision": 0.8152173913043478,
+          "recall": 0.9973404255319149,
+          "f1": 0.8971291866028709
+        },
+        "0.55": {
+          "precision": 0.8442437923250564,
+          "recall": 0.9946808510638298,
+          "f1": 0.9133089133089133
+        },
+        "0.6": {
+          "precision": 0.8677494199535963,
+          "recall": 0.9946808510638298,
+          "f1": 0.9268897149938042
+        },
+        "0.65": {
+          "precision": 0.8947368421052632,
+          "recall": 0.9946808510638298,
+          "f1": 0.9420654911838791
+        },
+        "0.7": {
+          "precision": 0.9230769230769231,
+          "recall": 0.9893617021276596,
+          "f1": 0.9550706033376125
+        },
+        "0.75": {
+          "precision": 0.9477806788511749,
+          "recall": 0.9654255319148937,
+          "f1": 0.9565217391304348
+        },
+        "0.8": {
+          "precision": 0.9733727810650887,
+          "recall": 0.875,
+          "f1": 0.9215686274509804
+        },
+        "0.85": {
+          "precision": 0.9823943661971831,
+          "recall": 0.7420212765957447,
+          "f1": 0.8454545454545455
+        },
+        "0.9": {
+          "precision": 0.9922480620155039,
+          "recall": 0.3404255319148936,
+          "f1": 0.5069306930693069
+        },
+        "0.95": {
+          "precision": 1.0,
+          "recall": 0.015957446808510637,
+          "f1": 0.031413612565445025
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "one exemplar box per class in the same image (seed 0)"
+      }
+    },
+    {
+      "dataset": "signature",
+      "method": "sam3_names",
+      "run": "sam3_text_names",
+      "shots": null,
+      "seed": null,
+      "images": 35,
+      "objects": 35,
+      "mAP50": 0.9165346534653466,
+      "mAP50_95": 0.8028921841492906,
+      "precision": 1.0,
+      "recall": 0.8857142857142857,
+      "f1": 0.9393939393939393,
+      "best_f1": 0.9393939393939393,
+      "best_threshold": 0.25,
+      "best_precision": 1.0,
+      "best_recall": 0.8857142857142857,
+      "ms_per_image": 170.53342796862125,
+      "sweep": {
+        "0.01": {
+          "precision": 0.015165441176470588,
+          "recall": 0.9428571428571428,
+          "f1": 0.029850746268656716
+        },
+        "0.02": {
+          "precision": 0.06,
+          "recall": 0.9428571428571428,
+          "f1": 0.11282051282051282
+        },
+        "0.03": {
+          "precision": 0.1774193548387097,
+          "recall": 0.9428571428571428,
+          "f1": 0.2986425339366516
+        },
+        "0.04": {
+          "precision": 0.3,
+          "recall": 0.9428571428571428,
+          "f1": 0.45517241379310347
+        },
+        "0.05": {
+          "precision": 0.4647887323943662,
+          "recall": 0.9428571428571428,
+          "f1": 0.6226415094339622
+        },
+        "0.1": {
+          "precision": 0.6888888888888889,
+          "recall": 0.8857142857142857,
+          "f1": 0.775
+        },
+        "0.15": {
+          "precision": 0.7560975609756098,
+          "recall": 0.8857142857142857,
+          "f1": 0.8157894736842105
+        },
+        "0.2": {
+          "precision": 0.9117647058823529,
+          "recall": 0.8857142857142857,
+          "f1": 0.8985507246376812
+        },
+        "0.25": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.3": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.35": {
+          "precision": 1.0,
+          "recall": 0.8571428571428571,
+          "f1": 0.923076923076923
+        },
+        "0.4": {
+          "precision": 1.0,
+          "recall": 0.8285714285714286,
+          "f1": 0.90625
+        },
+        "0.45": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.5": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.55": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.6": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.65": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.7": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.75": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.8": {
+          "precision": 1.0,
+          "recall": 0.7714285714285715,
+          "f1": 0.870967741935484
+        },
+        "0.85": {
+          "precision": 1.0,
+          "recall": 0.7714285714285715,
+          "f1": 0.870967741935484
+        },
+        "0.9": {
+          "precision": 1.0,
+          "recall": 0.6,
+          "f1": 0.7499999999999999
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (class names)",
+        "prompts": {
+          "signature": "signature"
+        }
+      }
+    },
+    {
+      "dataset": "signature",
+      "method": "sam3_descriptions",
+      "run": "sam3_text_descriptions",
+      "shots": null,
+      "seed": null,
+      "images": 35,
+      "objects": 35,
+      "mAP50": 0.9283550895339981,
+      "mAP50_95": 0.8040180333953035,
+      "precision": 1.0,
+      "recall": 0.8857142857142857,
+      "f1": 0.9393939393939393,
+      "best_f1": 0.9393939393939393,
+      "best_threshold": 0.25,
+      "best_precision": 1.0,
+      "best_recall": 0.8857142857142857,
+      "ms_per_image": 169.5592342875898,
+      "sweep": {
+        "0.01": {
+          "precision": 0.019152640742890307,
+          "recall": 0.9428571428571428,
+          "f1": 0.03754266211604095
+        },
+        "0.02": {
+          "precision": 0.11578947368421053,
+          "recall": 0.9428571428571428,
+          "f1": 0.20625000000000002
+        },
+        "0.03": {
+          "precision": 0.3055555555555556,
+          "recall": 0.9428571428571428,
+          "f1": 0.46153846153846156
+        },
+        "0.04": {
+          "precision": 0.42857142857142855,
+          "recall": 0.9428571428571428,
+          "f1": 0.5892857142857142
+        },
+        "0.05": {
+          "precision": 0.5892857142857143,
+          "recall": 0.9428571428571428,
+          "f1": 0.7252747252747254
+        },
+        "0.1": {
+          "precision": 0.7674418604651163,
+          "recall": 0.9428571428571428,
+          "f1": 0.8461538461538461
+        },
+        "0.15": {
+          "precision": 0.8611111111111112,
+          "recall": 0.8857142857142857,
+          "f1": 0.8732394366197184
+        },
+        "0.2": {
+          "precision": 0.9393939393939394,
+          "recall": 0.8857142857142857,
+          "f1": 0.9117647058823529
+        },
+        "0.25": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.3": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.35": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.4": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.45": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.5": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.55": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.6": {
+          "precision": 1.0,
+          "recall": 0.8857142857142857,
+          "f1": 0.9393939393939393
+        },
+        "0.65": {
+          "precision": 1.0,
+          "recall": 0.8285714285714286,
+          "f1": 0.90625
+        },
+        "0.7": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.75": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.8": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.85": {
+          "precision": 1.0,
+          "recall": 0.8,
+          "f1": 0.888888888888889
+        },
+        "0.9": {
+          "precision": 1.0,
+          "recall": 0.6857142857142857,
+          "f1": 0.8135593220338984
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "text prompts (descriptions)",
+        "prompts": {
+          "signature": "handwritten signature"
+        }
+      }
+    },
+    {
+      "dataset": "signature",
+      "method": "sam3_exemplars",
+      "run": "sam3_exemplars",
+      "shots": null,
+      "seed": 0,
+      "images": 35,
+      "objects": 0,
+      "mAP50": 0.0,
+      "mAP50_95": 0.0,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "best_f1": 0.0,
+      "best_threshold": 0.01,
+      "best_precision": 0.0,
+      "best_recall": 0.0,
+      "ms_per_image": 170.52724864333868,
+      "sweep": {
+        "0.01": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.02": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.03": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.04": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.05": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.1": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.15": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.2": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.25": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.3": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.35": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.4": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.45": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.5": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.55": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.6": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.65": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.7": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.75": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.8": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.85": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.9": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "0.95": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        }
+      },
+      "settings": {
+        "model_sha256": "9999e2341ceef5e136daa386eecb55cb414446a00ac2b55eb2dfd2f7c3cf8c9e",
+        "method": "one exemplar box per class in the same image (seed 0)"
+      }
+    }
+  ]
+}

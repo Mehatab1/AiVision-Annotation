@@ -11,6 +11,10 @@ numpy>=1.26,<3
 # archive (no git needed); this is the commit Ultralytics itself pins.
 clip @ https://github.com/ultralytics/CLIP/archive/7ffa84b3bfa40c42ecc1c77147a855e69cb2dd40.zip
 
+# Needed only by the optional SAM 3 model (its image encoder uses timm
+# layers); small, so it is always installed.
+timm==1.0.31
+
 # Evaluation cross-check against the official COCO implementation
 pycocotools>=2.0.7
 

@@ -35,6 +35,10 @@ DOWNLOAD_HINT = (
     "then run: python scripts/download_sam3.py"
 )
 
+# SAM 3's native input size (its image encoder is built for 1008 x 1008).
+# Ultralytics would otherwise use its general default of 640.
+IMGSZ = 1008
+
 # Same class-agnostic duplicate removal as the YOLOE path (IoU 0.7).
 NMS_IOU = 0.7
 
@@ -85,6 +89,7 @@ class Sam3Detector:
             model=str(weights),
             device=self.device,
             half=self.device.startswith("cuda"),
+            imgsz=IMGSZ,
             conf=0.25,
             iou=NMS_IOU,
             agnostic_nms=True,

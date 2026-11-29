@@ -45,7 +45,7 @@ AI_DEFAULT_CONFIDENCE = {"labels": 0.05, "examples": 0.05, "coco": 0.25}
 
 # SAM 3 multiplies each box score by a "presence" score for the whole
 # image, so its scores are on a different scale from YOLOE's.
-SAM3_DEFAULT_CONFIDENCE = {"labels": 0.25, "examples": 0.25}
+SAM3_DEFAULT_CONFIDENCE = {"labels": 0.5, "examples": 0.5}
 
 APP_TITLE = "VisionLab"
 APP_VERSION = "0.3.0"
