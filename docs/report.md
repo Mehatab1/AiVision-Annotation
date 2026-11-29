@@ -274,10 +274,88 @@ cells 0.24 (means over three example choices).
 run per setting (on one GPU; the tomato runs on CPU), descriptions
 written by the author, and
 mAP measured against each dataset's own labelling conventions (e.g.
-BCCD does not label every cell). The numbers show trends between
+BCCD does not label every cell). The app's default confidence (0.05)
+was chosen from the best-F1 thresholds of these same test sets, so the
+F1 at that default is slightly optimistic for new data; mAP, which uses
+all thresholds, is not affected. The numbers show trends between
 methods rather than precise accuracy.
 
 ## 7. Effort: manual vs AI-assisted
+
+Effort is measured in two complementary ways: a simulated annotator on
+the evaluation datasets (many images, but a model of the work) and
+timed sessions in the app (real time, but one person and few images).
+
+### 7.1 Simulated annotator on the evaluation datasets
+
+**Method** (`scripts/simulate_effort.py`). The ground truth of each test
+set plays a perfect annotator who labels every image twice. *Manual*:
+draw every box. *AI-assisted*: ask the AI once, then decide on each
+suggestion shown at the app's default confidence: **accept** it if it
+covers an object with the right label and IoU ≥ 0.7, **adjust** it if it
+covers an object only loosely (0.5 ≤ IoU < 0.7), **relabel** it if the
+label is wrong, **reject** it if it covers no object; finally **draw**
+every object that no suggestion covered. Suggestions are matched to
+objects greedily by score at IoU 0.5, ignoring the class, as in the
+class-agnostic AP. Time costs: 7 s to draw a box (extreme clicking, the
+fastest published way to draw one [15]; conventional drawing took
+25.5 s [16]), 1.6 s per accept/reject decision [14], and three
+assumptions: 3.5 s to adjust a box, 1.6 s to relabel it, 2 s per image
+to ask the AI. The low drawing cost keeps the savings conservative.
+Example-box results are means over three random choices of 10 boxes per
+class. The tomato set is not included yet. Results in
+`reports/effort/simulated/` (and `draw_25.5s/` for the higher drawing cost).
+
+**Results**: time saved per box with the slider at its default, and in
+brackets the share of objects the annotator did not have to draw.
+
+| Dataset | COCO model | YOLOE, class names | YOLOE, 10 example boxes | Example boxes, at 25.5 s per drawn box |
+|---|---|---|---|---|
+| African wildlife | 37% (80%) | 45% (98%) | 49% (96%) | 83% |
+| Medical pills | −2% (0%) | −1% (4%) | 49% (95%) | 82% |
+| Signatures | −29% (0%) | −18% (71%) | 29% (92%) | 75% |
+| Brain tumour (MRI) | −28% (0%) | −25% (4%) | 12% (61%) | 48% |
+| Blood cells | −2% (0%) | −2% (10%) | 5% (25%) | 19% |
+
+**Findings.**
+
+- **Where the AI finds the objects, it removes most of the drawing.** With
+  10 example boxes per class the annotator draws only 4–8% of the
+  objects on wildlife, pills and signatures and saves 29–49% of the time
+  at 7 s per box, 75–83% at 25.5 s. The rest of the time goes into
+  checking suggestions, so saving is bounded by how fast a person can
+  accept a box.
+- **The confidence setting decides whether text prompts pay off.** On
+  pills the class-name prompt has a high mAP@0.5 (0.91) but its scores
+  are almost all below the default 0.05, so only 15 boxes are shown for
+  399 pills. At the dataset's best-F1 confidence (0.01) the same
+  prompt saves 14% (`summary.md`, second part). On signatures the
+  opposite happens: the description prompt shows 139 boxes for 35
+  signatures at 0.05, and rejecting them costs more than drawing (−46%).
+  A per-project default confidence, learned from accepted and rejected
+  suggestions, is the obvious improvement (section 10).
+- **When the AI finds nothing, asking it costs a little time** (the
+  request plus any rejections): up to 29% slower per box in this model,
+  because there are few objects per image. The annotator learns this
+  after one or two images and stops asking, which the simulation does
+  not do. Example boxes turn the MRI case from −25% into +12%.
+- **Dense, tiny objects** (blood cells, 13 per image) see almost no gain,
+  consistent with their low mAP.
+- **Corrections are common.** With example boxes, 15–35% of the useful
+  suggestions needed an adjustment or a new label (e.g. pills: 246
+  accepted unchanged, 132 corrected, means over the three example
+  choices), which is why the app
+  treats every suggestion as an editable draft and records
+  `ai_corrected` separately.
+
+**Limits.** A perfect annotator with no search time, no hesitation and
+no mistakes; two costs from crowdsourcing studies and three assumed;
+the COCO model's foreign class names are dropped by the evaluation,
+whereas the app shows them as *(new label)*, so its rejections are
+undercounted. The simulation shows where and why the assistance helps;
+the timed sessions below measure how much.
+
+### 7.2 Timed sessions
 
 **Method.** Timed sessions on the Annotate page, per project. A session
 starts on an image with no boxes and stops when the image is marked
@@ -285,21 +363,22 @@ completed. In manual sessions the AI button is disabled. The main
 measure is seconds per box with a 95% bootstrap interval. Images are
 alternated between modes to balance learning effects.
 
-**Results. TODO**: run at least 5 sessions per mode in one project
-(ideally a non-COCO one, using example boxes), then
+**Results. TODO**: run at least 10 sessions per mode in one non-COCO
+project (protocol in `docs/submission_guide.md`), then
 `python scripts/effort_report.py --project "<name>"`, and copy the
-headline numbers here.
+headline numbers and failure cases here.
 
 ## 8. Testing and reproducibility
 
-- 112 automated tests (`pytest`): database, migrations (including a
+- 116 automated tests (`pytest`): database, migrations (including a
   single-project database moving into projects, and a failed rebuild
   leaving the table unchanged), per-project labels, image types (TIFF,
   BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
   suggestion handling, prompt building and example selection, the YOLOE
   wrapper with the real model, export formats (COCO loads in
   pycocotools), metrics against pycocotools, the evaluation pipeline,
-  dataset conversion (both YOLO folder layouts) and the effort statistics.
+  dataset conversion (both YOLO folder layouts), the effort statistics
+  and the simulated annotator.
 - Headless UI tests (Streamlit AppTest) on the GPU server: projects and
   labels, a 16-bit TIFF in its own project, and all three AI modes on
   real images (the fish the COCO model could not find is suggested as
@@ -342,7 +421,9 @@ reports are bind-mounted from the project folder.
   images, and masks so that a grade can follow from the defect area.
 - **Single user**: SQLite and one Streamlit process; the shared AI
   model is locked per call, so many simultaneous users would wait.
-- **Effort study** relies on one annotator; results are indicative.
+- **Effort study** relies on one annotator; results are indicative. The
+  simulated annotator (7.1) covers more images but models the work
+  with partly assumed action costs.
 - **Export** has no train/validation split.
 - **Licences**: Ultralytics and the four Ultralytics datasets are
   AGPL-3.0; BCCD is MIT; the tomato data is CC BY 4.0.
@@ -362,3 +443,6 @@ reports are bind-mounted from the project folder.
 11. Streamlit. https://streamlit.io
 12. Related annotation tools (not used or wrapped): CVAT (https://github.com/cvat-ai/cvat), Label Studio (https://labelstud.io).
 13. Tomato Defects dataset (Roboflow Universe, universitas-hasanuddin-lq2k8/tomato-defects-80syu), CC BY 4.0, as merged in ParsaVictor, *Unified Tomato Detection & Ripeness Dataset*, revision 9148126. https://huggingface.co/datasets/ParsaVictor/tomato-ripeness-detection
+14. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *We Don't Need No Bounding-Boxes: Training Object Class Detectors Using Only Human Verification*. CVPR 2016. https://arxiv.org/abs/1602.08405
+15. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *Extreme Clicking for Efficient Object Annotation*. ICCV 2017, pp. 4930–4939. https://arxiv.org/abs/1708.02750
+16. H. Su, J. Deng, L. Fei-Fei. *Crowdsourcing Annotations for Visual Object Detection*. AAAI Workshop on Human Computation, 2012.

@@ -202,6 +202,24 @@ compares seconds per box between the modes for the current project, with a
 `python scripts/effort_report.py --project "<name>"` does the same from the
 command line (without `--project` it pools all projects).
 
+### Simulated effort on the evaluation datasets
+
+A timed study with one person covers only a few images, so the
+evaluation datasets are also replayed by a simulated annotator: their
+ground truth is drawn by hand in one pass, and in the other the AI is
+asked once and each suggestion is accepted, adjusted, relabelled or
+rejected, with the missed objects drawn by hand. Each action has a time
+cost (7 s per drawn box and 1.6 s per accept/reject decision from the
+literature; the rest are stated assumptions, all changeable):
+
+```bash
+python scripts/evaluate_generalization.py   # saves predictions.json per run
+python scripts/simulate_effort.py           # writes reports/effort/simulated/
+python scripts/simulate_effort.py --draw 12 # e.g. your own seconds per box
+```
+
+See [`reports/effort/simulated/summary.md`](reports/effort/simulated/summary.md).
+
 ## Tests
 
 ```bash
@@ -215,7 +233,7 @@ AI suggestion handling, prompt building and example selection, the YOLOE
 wrapper with the real model (skipped when CLIP or the model files are missing),
 export formats (including loading the COCO file with pycocotools), the
 metrics (checked against pycocotools to 1e-6), the evaluation pipeline,
-dataset conversion and the effort statistics.
+dataset conversion, the effort statistics and the simulated annotator.
 
 ## Project structure
 
@@ -235,15 +253,14 @@ src/effort/                 timed sessions and effort report
 scripts/                    model and dataset downloads, export, evaluation and reports
 tests/                      pytest suite
 reports/                    evaluation and effort results
-docs/                       project report and requirement checklist
-ai_detection_test.py,       early prototypes, kept for reference
-canvas_test.py
+docs/                       project report, requirement checklist, submission guide
 ```
 
 ## Documentation
 
 - [Project report](docs/report.md): problem, users, design, architecture, model choice, evaluation, limitations, references.
 - [Requirement checklist](docs/requirements_checklist.md): status and evidence for each course requirement.
+- [Submission guide](docs/submission_guide.md): the remaining steps that need a person (timed study, final dataset, demo video).
 
 ## Licence note
 

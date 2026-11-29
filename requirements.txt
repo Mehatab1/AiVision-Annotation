@@ -17,6 +17,3 @@ pycocotools>=2.0.7
 # Tests
 pytest>=8
 PyYAML>=6
-
-# Only used by the canvas_test.py prototype
-streamlit-drawable-canvas>=0.9.3
