@@ -425,6 +425,15 @@ reports are bind-mounted from the project folder.
   simulated annotator (7.1) covers more images but models the work
   with partly assumed action costs.
 - **Export** has no train/validation split.
+- **A more precise second model**: on the mixed dataset YOLOE missed
+  objects and placed some boxes loosely. SAM 3 [17] accepts the same
+  kinds of prompts (a phrase, or boxes drawn in the image) and is
+  reported to be considerably more accurate, at a much higher cost in
+  time and memory. Its integration as an optional model was prepared
+  (wrapper, model choice on the Annotate page, evaluation methods,
+  tests with a stand-in model), but Meta's gated weights were not
+  available before the deadline, so it is neither evaluated nor part
+  of this submission.
 - **Licences**: Ultralytics and the four Ultralytics datasets are
   AGPL-3.0; BCCD is MIT; the tomato data is CC BY 4.0.
 
@@ -446,3 +455,5 @@ reports are bind-mounted from the project folder.
 14. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *We Don't Need No Bounding-Boxes: Training Object Class Detectors Using Only Human Verification*. CVPR 2016. https://arxiv.org/abs/1602.08405
 15. D. P. Papadopoulos, J. R. R. Uijlings, F. Keller, V. Ferrari. *Extreme Clicking for Efficient Object Annotation*. ICCV 2017, pp. 4930–4939. https://arxiv.org/abs/1708.02750
 16. H. Su, J. Deng, L. Fei-Fei. *Crowdsourcing Annotations for Visual Object Detection*. AAAI Workshop on Human Computation, 2012.
+17. N. Carion et al. (Meta). *SAM 3: Segment Anything with Concepts*. ICLR 2026. https://arxiv.org/abs/2511.16719 (considered as a second model; see section 10)
+18. F. Ciaglia, F. S. Zuppichini, P. Guerrie, M. McQuade, J. Solawetz. *Roboflow 100: A Rich, Multi-Domain Object Detection Benchmark*. arXiv:2211.13523, 2022. Six of its datasets (CC BY 4.0) provide the images of the *Mixed domains* dataset; sources per image in `docs/dataset_sources.md`.
