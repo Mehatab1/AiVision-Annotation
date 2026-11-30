@@ -543,40 +543,7 @@ def run_ai_detection(confidence):
         )
         return output, output["predictions"], MODEL_NAME
 
-    if use_sam3:
-        detector = get_sam3_detector()
-
-        if ai_mode == "labels":
-            output = detector.detect_text(
-                image_path, [text for text, _ in prompt_table], confidence
-            )
-            return (
-                output,
-                to_label_predictions(output["predictions"], prompt_table),
-                f"{detector.name}/text",
-            )
-
-        prompt_by_id = {}
-
-        for text, label in label_prompts(classes):
-            prompt_by_id.setdefault(label["class_id"], text)  # first phrase per label
-        exemplar_ids = [cid for cid in sam3_exemplars if cid in class_names]
-        output = detector.detect_exemplars(
-            image_path,
-            [(prompt_by_id.get(cid, class_names[cid]), sam3_exemplars[cid]) for cid in exemplar_ids],
-            confidence,
-        )
-        table = [
-            (class_names[cid], {"class_id": cid, "name": class_names[cid]})
-            for cid in exemplar_ids
-        ]
-        return (
-            output,
-            to_label_predictions(output["predictions"], table),
-            f"{detector.name}/exemplars",
-        )
-
-    detector = get_open_vocab_detector()
+    detector = get_sam3_detector() if use_sam3 else get_open_vocab_detector()
 
     if ai_mode == "labels":
         output = detector.detect_text(
@@ -588,32 +555,49 @@ def run_ai_detection(confidence):
             f"{detector.name}/text",
         )
 
-    stored_names = {row["image_id"]: row["stored_name"] for row in project_annotations}
-    example_inputs = [
-        (
-            f"{image_id}:{hashlib.sha1(repr(boxes).encode()).hexdigest()[:12]}",
-            get_image_path(stored_names[image_id]),
-            boxes,
+    if use_sam3:
+        # SAM 3 takes boxes on this image, each with one phrase per label.
+        prompt_by_id = {}
+
+        for text, label in label_prompts(classes):
+            prompt_by_id.setdefault(label["class_id"], text)  # first phrase per label
+        label_ids = [cid for cid in sam3_exemplars if cid in class_names]
+        output = detector.detect_exemplars(
+            image_path,
+            [(prompt_by_id.get(cid, class_names[cid]), sam3_exemplars[cid]) for cid in label_ids],
+            confidence,
         )
-        for image_id, boxes in examples
-    ]
+        kind = "exemplars"
+    else:
+        # YOLOE takes boxes from other images of the project.
+        stored_names = {row["image_id"]: row["stored_name"] for row in project_annotations}
+        example_inputs = [
+            (
+                f"{image_id}:{hashlib.sha1(repr(boxes).encode()).hexdigest()[:12]}",
+                get_image_path(stored_names[image_id]),
+                boxes,
+            )
+            for image_id, boxes in examples
+        ]
+        label_ids = example_labels
+        output = detector.detect_examples(
+            image_path,
+            example_inputs,
+            example_labels,
+            [class_names[cid] for cid in example_labels],
+            confidence,
+        )
+        kind = "examples"
+
     table = [
         (class_names[cid], {"class_id": cid, "name": class_names[cid]})
-        for cid in example_labels
+        for cid in label_ids
     ]
-    output = detector.detect_examples(
-        image_path,
-        example_inputs,
-        example_labels,
-        [class_names[cid] for cid in example_labels],
-        confidence,
-    )
     return (
         output,
         to_label_predictions(output["predictions"], table),
-        f"{detector.name}/examples",
+        f"{detector.name}/{kind}",
     )
-
 
 with inspector:
     ai_confidence = st.slider(
@@ -1074,7 +1058,7 @@ with inspector:
     ui.section("Saved boxes", f"{len(saved_annotations)} on this image")
 
     # Show the confirmation once, right after the update.
-    if st.session_state.pop("last_class_update_debug", None):
+    if st.session_state.pop("label_updated", False):
         st.toast("Label updated.")
 
     if saved_annotations:
@@ -1122,42 +1106,16 @@ with inspector:
 
                     if submitted:
                         try:
-                            submitted_class_id = int(new_class_id)
-
                             update_annotation(
                                 annotation_id=item["annotation_id"],
-                                class_id=submitted_class_id,
+                                class_id=int(new_class_id),
                                 x_min=item["x_min"],
                                 y_min=item["y_min"],
                                 x_max=item["x_max"],
                                 y_max=item["y_max"],
                             )
 
-                            verified_rows = get_annotations_for_image(selected_image_id)
-                            verified = next(
-                                (
-                                    row for row in verified_rows
-                                    if row["annotation_id"] == item["annotation_id"]
-                                ),
-                                None
-                            )
-
-                            if verified is None:
-                                raise RuntimeError("Annotation not found after update.")
-
-                            if int(verified["class_id"]) != submitted_class_id:
-                                raise RuntimeError(
-                                    "Read-back mismatch: "
-                                    f"submitted class_id={submitted_class_id}, "
-                                    f"stored class_id={verified['class_id']}."
-                                )
-
-                            st.session_state["last_class_update_debug"] = (
-                                f"Verified {item['annotation_id'][:8]}: "
-                                f"class_id={verified['class_id']} "
-                                f"({verified['class_name']})"
-                            )
-
+                            st.session_state["label_updated"] = True
                             st.session_state.canvas_revision += 1
                             st.rerun()
 

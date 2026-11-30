@@ -238,6 +238,14 @@ def _bootstrap_ci(manual, assisted, statistic, samples=5000, seed=0):
     return ratios[int(0.025 * len(ratios))], ratios[int(0.975 * len(ratios)) - 1]
 
 
+def _relative_change(new, old):
+    """new / old - 1, or None if either value is missing or zero."""
+
+    if not new or not old:
+        return None
+    return new / old - 1
+
+
 def summarize_sessions(sessions):
     """
     Compare manual and AI-assisted sessions.
@@ -286,15 +294,16 @@ def summarize_sessions(sessions):
         if modes["ai_assisted"]["boxes"] else None,
     })
 
-    manual_rate = modes["manual"]["seconds_per_box"]
-    assisted_rate = modes["ai_assisted"]["seconds_per_box"]
+    manual = modes["manual"]
+    assisted_summary = modes["ai_assisted"]
 
     comparison = {
-        "change_in_seconds_per_box": (assisted_rate / manual_rate - 1)
-        if manual_rate and assisted_rate else None,
-        "change_in_seconds_per_image": (
-            modes["ai_assisted"]["mean_seconds_per_image"] / modes["manual"]["mean_seconds_per_image"] - 1
-        ) if modes["manual"]["mean_seconds_per_image"] and modes["ai_assisted"]["mean_seconds_per_image"] else None,
+        "change_in_seconds_per_box": _relative_change(
+            assisted_summary["seconds_per_box"], manual["seconds_per_box"]
+        ),
+        "change_in_seconds_per_image": _relative_change(
+            assisted_summary["mean_seconds_per_image"], manual["mean_seconds_per_image"]
+        ),
         "ci95_change_in_seconds_per_box": None,
         "enough_data": all(modes[m]["sessions"] >= 5 for m in MODES),
     }
