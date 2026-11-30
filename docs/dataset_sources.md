@@ -5,9 +5,10 @@ datasets in **Roboflow 100** (Ciaglia et al., *Roboflow 100: A Rich, Multi-Domai
 Object Detection Benchmark*, arXiv:2211.13523, 2022), downloaded from the
 Hugging Face mirror `LibreYOLO/<dataset>`. All six are released under
 **CC BY 4.0** (https://creativecommons.org/licenses/by/4.0/): they may be
-shared and adapted with attribution. Only the images were used; every box in
-this export was drawn or reviewed in VisionLab. The original Roboflow labels
-were not imported.
+shared and adapted with attribution. Only the images were used; every box was
+drawn or reviewed in VisionLab. The original Roboflow labels were not imported
+(they are used afterwards as a check, `scripts/check_against_source_labels.py`).
+The 21 images annotated so far are exported in `dataset/mixed-domains/`.
 
 Images were renamed `<domain>_<nn>.jpg`; the table maps each file to its source.
 

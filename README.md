@@ -154,6 +154,15 @@ Standard COCO tools ignore these extra fields.
 From the command line: `python scripts/export_dataset.py --project "<name>" --scope completed`
 (`--list` shows the projects; `--project` can be left out when there is only one).
 
+### The annotated dataset in this repository
+
+[`dataset/mixed-domains/`](dataset/mixed-domains/) is an export made with the
+app: 21 images (underwater animals, gauges, X-ray fractures), 110 boxes, 18
+labels, in COCO and YOLO format. The boxes come from the timed study (24 drawn
+by hand, 85 accepted from SAM 3, 1 corrected). Images are from Roboflow 100
+under CC BY 4.0; [`SOURCES.md`](dataset/mixed-domains/SOURCES.md) lists the
+source of each image.
+
 ## Model evaluation
 
 The pretrained YOLO11n weights were trained on COCO train2017, so the
@@ -317,7 +326,8 @@ src/effort/                 timed sessions and effort report
 scripts/                    model and dataset downloads, export, evaluation and reports
 tests/                      pytest suite
 reports/                    evaluation and effort results
-docs/                       project report, requirement checklist, submission guide, dataset sources
+docs/                       project report, requirement checklist, dataset sources
+dataset/mixed-domains/      the annotated dataset exported from the app (COCO + YOLO)
 models/sam3/                optional SAM 3 weights (not in git or the Docker image)
 ```
 
@@ -331,6 +341,6 @@ models/sam3/                optional SAM 3 weights (not in git or the Docker ima
 Ultralytics YOLO is licensed under AGPL-3.0, which applies to software
 that includes it; the optional SAM 3 weights are under Meta's SAM License
 (downloaded by each user after accepting it, never redistributed here); the four Ultralytics datasets used in the evaluation
-are AGPL-3.0 too, BCCD is MIT and the tomato data CC BY 4.0. That is fine for this course project; a commercial
+are AGPL-3.0 too, BCCD is MIT, and the tomato data and the Roboflow 100 images in `dataset/mixed-domains/` are CC BY 4.0. That is fine for this course project; a commercial
 closed-source product would need an Ultralytics enterprise licence or a
 different detector.

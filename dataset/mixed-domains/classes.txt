@@ -1,0 +1,18 @@
+Fish
+Jellyfish
+Penguin
+Shark
+Starfish
+Stingray
+Excavator
+Dump truck
+Wheel loader
+Coin
+Nail
+Nut
+Screw
+Helmet
+Vest
+Gauge
+Fracture
+clock

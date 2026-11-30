@@ -1,0 +1,23 @@
+# YOLO dataset exported from VisionLab
+# No split was made; train and val use the same images.
+train: images
+val: images
+names:
+  0: "Fish"
+  1: "Jellyfish"
+  2: "Penguin"
+  3: "Shark"
+  4: "Starfish"
+  5: "Stingray"
+  6: "Excavator"
+  7: "Dump truck"
+  8: "Wheel loader"
+  9: "Coin"
+  10: "Nail"
+  11: "Nut"
+  12: "Screw"
+  13: "Helmet"
+  14: "Vest"
+  15: "Gauge"
+  16: "Fracture"
+  17: "clock"

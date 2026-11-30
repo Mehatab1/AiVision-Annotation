@@ -2,8 +2,8 @@
 
 Project report, AI Vision course, SRH University Heidelberg.
 
-> Still to be added by the author: the demo video link and the final
-> exported dataset (section 9 and the README).
+> Still to be added by the author: the demo video link (section 9 and the
+> README).
 
 ## 1. Problem
 
@@ -486,8 +486,10 @@ animals and gauges (`reports/effort/mixed-domains/`).
   and after rejecting its wrong suggestions the annotator did not draw
   the fractures by hand, while manual sessions on other X-rays found
   most of them. For such specialist domains the example-box mode or
-  manual annotation is the better choice. These two images need to be
-  corrected before the dataset is exported.
+  manual annotation is the better choice. The fractures on these two
+  images were added by hand afterwards (untimed) for the dataset; the
+  quality numbers above describe the boxes as they were at the end of
+  each session.
 
 **Limitations of this study.** One annotator, 23 sessions, and different
 images in each mode. The modes were not strictly alternated (mostly
@@ -529,6 +531,11 @@ PyTorch, downloads and verifies YOLO11n, YOLOE-26l and its text encoder
 (about 340 MB), and serves the app on port 8501. Images, database and
 reports are bind-mounted from the project folder.
 `docker-compose.gpu.yml` switches to CUDA PyTorch.
+
+**Dataset.** `dataset/mixed-domains/` holds the annotated dataset, exported
+with the app: 21 images from three domains, 110 boxes (24 drawn by hand,
+85 accepted from SAM 3, 1 corrected) in COCO and YOLO format, with the
+source and licence (CC BY 4.0) of every image in `SOURCES.md`.
 
 ## 10. Limitations and future work
 
