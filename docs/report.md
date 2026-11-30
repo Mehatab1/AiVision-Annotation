@@ -9,7 +9,7 @@ Project report, AI Vision course, SRH University Heidelberg
 | Course | AI Vision |
 | Lecturer | Prof. Dr.-Ing. Binh Vu |
 | Repository | https://github.com/Mehatab1/AiVision-Annotation |
-| Demo video | [TO BE ADDED BY ME: link] |
+| Demo video | Submitted separately on Moodle |
 
 ## Abstract
 
@@ -661,7 +661,7 @@ and YOLO format. `SOURCES.md` lists the source and the licence (CC BY
 4.0) of every image.
 
 **Demo video.** The demo video shows the app in use, recorded on the
-GPU server: [TO BE ADDED BY ME: link]
+GPU server. It is submitted separately on Moodle.
 
 ## 10. Limitations and future work
 
