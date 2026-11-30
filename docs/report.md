@@ -9,7 +9,7 @@ Project report, AI Vision course, SRH University Heidelberg
 | Course | AI Vision |
 | Lecturer | Prof. Dr.-Ing. Binh Vu |
 | Repository | https://github.com/Mehatab1/AiVision-Annotation |
-| Demo video | Submitted separately on Moodle |
+| Demo video | OneDrive (link shared with the lecturer) |
 
 ## Abstract
 
@@ -29,6 +29,21 @@ box quality as manual work. The help depends strongly on the domain:
 it works well for objects that can be named, such as animals or pills,
 and hardly at all for specialist concepts such as bone fractures or
 blood cells.
+
+## Public links
+
+| What | Link |
+|---|---|
+| Source code | https://github.com/Mehatab1/AiVision-Annotation |
+| Annotated dataset (21 images, 110 boxes, COCO and YOLO format, CC BY 4.0) | https://github.com/Mehatab1/AiVision-Annotation/tree/main/dataset/mixed-domains |
+| Models | No model was trained in this project; the app uses pretrained models (section 5): |
+| – YOLOE-26l-seg (open-vocabulary detector) | https://github.com/ultralytics/assets/releases/download/v8.4.0/yoloe-26l-seg.pt |
+| – MobileCLIP2 text encoder used by YOLOE | https://github.com/ultralytics/assets/releases/download/v8.4.0/mobileclip2_b.ts |
+| – YOLO11n (COCO detector) | https://github.com/ultralytics/assets/releases/download/v8.3.0/yolo11n.pt |
+| – SAM 3 (optional, access granted by Meta on request) | https://huggingface.co/facebook/sam3 |
+
+All three Ultralytics files are downloaded and checksummed automatically
+by `scripts/download_models.py` (and by the Docker build).
 
 ## 1. Problem
 
@@ -661,7 +676,8 @@ and YOLO format. `SOURCES.md` lists the source and the licence (CC BY
 4.0) of every image.
 
 **Demo video.** The demo video shows the app in use, recorded on the
-GPU server. It is submitted separately on Moodle.
+GPU server. Because of its file size it is shared through OneDrive
+(link sent to the lecturer).
 
 ## 10. Limitations and future work
 
