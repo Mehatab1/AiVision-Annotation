@@ -395,6 +395,7 @@ saved_boxes = [
         "y_min": float(item["y_min"]),
         "x_max": float(item["x_max"]),
         "y_max": float(item["y_max"]),
+        "polygon": item["polygon"],
     }
     for item in saved_annotations
 ]
@@ -761,6 +762,8 @@ if result is not None:
                     y_min=new_coords[1],
                     x_max=new_coords[2],
                     y_max=new_coords[3],
+                    # A moved outline comes back with its points shifted.
+                    polygon=box.get("polygon"),
                 )
                 changed_saved = True
 
@@ -892,6 +895,7 @@ def save_draft(box, option):
         source=source,
         confidence=box.get("confidence") if from_ai else None,
         model_name=box.get("model_name") if from_ai else None,
+        polygon=box.get("polygon"),
     )
 
     existing_keys.add(key)
@@ -1003,7 +1007,8 @@ with inspector:
                 and resolve_source(box, option_class_name(selected_classes[index])) == "ai_corrected"
             )
             ui.note(
-                f"x {box['x_min']:.0f}–{box['x_max']:.0f}, y {box['y_min']:.0f}–{box['y_max']:.0f}"
+                ("Outline, " if box.get("polygon") else "")
+                + f"x {box['x_min']:.0f}–{box['x_max']:.0f}, y {box['y_min']:.0f}–{box['y_max']:.0f}"
                 + ("; saved as corrected" if corrected else "")
             )
 
@@ -1093,7 +1098,8 @@ with inspector:
                         )
 
                         new_class_id = st.selectbox(
-                            f"Box {number}: x {item['x_min']:.0f}–{item['x_max']:.0f}, "
+                            f"{'Outline' if item['polygon'] else 'Box'} {number}: "
+                            f"x {item['x_min']:.0f}–{item['x_max']:.0f}, "
                             f"y {item['y_min']:.0f}–{item['y_max']:.0f}",
                             options=class_id_options,
                             index=current_index,

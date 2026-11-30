@@ -28,6 +28,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from config import APP_VERSION, EXPORT_DIR
+from src.annotation.database import polygon_area
 from src.projects import get_project, project_slug
 from src.storage import ensure_default_project, get_connection, get_image_path
 
@@ -80,7 +81,7 @@ def load_export_data(scope="completed", project_id=None):
                 dict(row) for row in connection.execute(f"""
                     SELECT annotation_id, image_id, class_id,
                            x_min, y_min, x_max, y_max,
-                           source, confidence, model_name
+                           source, confidence, model_name, polygon
                     FROM annotations
                     WHERE image_id IN ({image_marks})
                     ORDER BY created_at, annotation_id
@@ -169,12 +170,17 @@ def build_coco(images, annotations, classes, file_names, created_at=None,
         width = float(annotation["x_max"]) - x
         height = float(annotation["y_max"]) - y
 
-        coco_annotations.append({
+        polygon = annotation.get("polygon")
+
+        if isinstance(polygon, str):
+            polygon = json.loads(polygon)
+
+        item = {
             "id": index,
             "image_id": image_ids[annotation["image_id"]],
             "category_id": int(annotation["class_id"]),
             "bbox": [round(x, 2), round(y, 2), round(width, 2), round(height, 2)],
-            "area": round(width * height, 2),
+            "area": round(polygon_area(polygon) if polygon else width * height, 2),
             "iscrowd": 0,
             # Not part of the COCO spec; standard tools ignore it.
             "attributes": {
@@ -182,7 +188,13 @@ def build_coco(images, annotations, classes, file_names, created_at=None,
                 "confidence": annotation.get("confidence"),
                 "model_name": annotation.get("model_name"),
             },
-        })
+        }
+
+        # Outlines in COCO polygon format: one flat list [x1, y1, x2, y2, ...].
+        if polygon:
+            item["segmentation"] = [[coord for point in polygon for coord in point]]
+
+        coco_annotations.append(item)
 
     categories = [
         {"id": int(item["class_id"]), "name": item["name"], "supercategory": "object"}
@@ -405,7 +417,8 @@ Classes:      {summary['classes']}
 Contents
   images/                 original image files (TIFF and 16-bit kept as uploaded),
                           EXIF rotation applied
-  annotations.coco.json   COCO detection format; bbox = [x, y, width, height] in pixels
+  annotations.coco.json   COCO detection format; bbox = [x, y, width, height] in pixels;
+                          drawn outlines also as "segmentation" polygons
   labels/                 YOLO format; "class cx cy w h", normalised 0-1
   data.yaml, classes.txt  YOLO config; class index = line in classes.txt
 

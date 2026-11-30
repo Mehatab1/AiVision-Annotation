@@ -62,6 +62,17 @@
     .key.suggested::before { border-top-style: dashed; border-color: var(--suggested); }
     .key.selected::before { border-color: #FFFFFF; }
 
+    .tools {
+        display: inline-flex;
+        gap: 4px;
+    }
+
+    .tools button[aria-pressed="true"] {
+        background: var(--on-stage);
+        border-color: var(--on-stage);
+        color: #1A1A1A;
+    }
+
     #instructions {
         color: var(--on-stage-quiet);
         margin-left: auto;
@@ -128,12 +139,16 @@
         <span class="key saved">Saved</span>
         <span class="key suggested">AI suggestion</span>
         <span class="key selected">Selected</span>
-        <span id="instructions">Drag to draw. Drag a box to move it, a corner to resize.</span>
+        <span class="tools" role="group" aria-label="Drawing tool">
+            <button id="tool-box" type="button" aria-pressed="true">Box</button>
+            <button id="tool-polygon" type="button" aria-pressed="false">Polygon</button>
+        </span>
+        <span id="instructions"></span>
         <button id="delete-selected" type="button" disabled>Delete box</button>
     </div>
 
     <div id="canvas-container">
-        <canvas id="annotation-canvas" tabindex="0" aria-label="Image with bounding boxes"></canvas>
+        <canvas id="annotation-canvas" tabindex="0" aria-label="Image with bounding boxes and outlines"></canvas>
     </div>
     <div id="status" aria-live="polite">No box selected.</div>
 </div>
@@ -143,6 +158,14 @@ const canvas = document.getElementById("annotation-canvas");
 const ctx = canvas.getContext("2d");
 const deleteButton = document.getElementById("delete-selected");
 const statusElement = document.getElementById("status");
+const boxToolButton = document.getElementById("tool-box");
+const polygonToolButton = document.getElementById("tool-polygon");
+const instructionsElement = document.getElementById("instructions");
+
+const INSTRUCTIONS = {
+    box: "Drag to draw. Drag a box to move it, a corner to resize.",
+    polygon: "Click around the object. Click the first point, double-click or press Enter to close."
+};
 
 const SAVED = "#17B6D1";
 const SUGGESTED = "#E8179E";
@@ -159,6 +182,11 @@ let boxes = [];
 let interaction = null;
 let selectedIndex = -1;
 let currentBox = null;
+
+// "box" or "polygon". Points of the outline being drawn, in image pixels.
+let tool = "box";
+let polygonPoints = [];
+let hoverPoint = null;
 
 const MIN_BOX_SIZE = 3;
 
@@ -223,13 +251,26 @@ function drawBox(box, index) {
 
     // A thin dark outline under each line keeps it visible on light images.
     ctx.setLineDash(suggestion && !selected ? [7 * scale, 4 * scale] : []);
-    ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
-    ctx.lineWidth = 3.5 * scale;
-    ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
 
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 2 * scale;
-    ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
+    if (box.polygon) {
+        tracePolygon(box.polygon, true);
+        ctx.fillStyle = selected ? "rgba(255, 255, 255, 0.18)" : "rgba(23, 182, 209, 0.18)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.lineWidth = 3.5 * scale;
+        ctx.stroke();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2 * scale;
+        ctx.stroke();
+    } else {
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.55)";
+        ctx.lineWidth = 3.5 * scale;
+        ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2 * scale;
+        ctx.strokeRect(box.x_min, box.y_min, boxWidth(box), boxHeight(box));
+    }
     ctx.setLineDash([]);
 
     const labelText = box.label || box.class_name;
@@ -258,7 +299,8 @@ function drawBox(box, index) {
         ctx.textBaseline = "alphabetic";
     }
 
-    if (selected) {
+    // Outlines are moved as a whole; only boxes have resize handles.
+    if (selected && !box.polygon) {
         const radius = handleRadius();
 
         getHandles(box).forEach(handle => {
@@ -271,6 +313,103 @@ function drawBox(box, index) {
             ctx.stroke();
         });
     }
+}
+
+function tracePolygon(points, closed) {
+    ctx.beginPath();
+    points.forEach(([x, y], index) => {
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+    });
+    if (closed) ctx.closePath();
+}
+
+function drawPolygonInProgress() {
+    if (polygonPoints.length === 0) return;
+
+    const scale = screenScale();
+    const points = hoverPoint ? [...polygonPoints, [hoverPoint.x, hoverPoint.y]] : polygonPoints;
+
+    tracePolygon(points, false);
+    ctx.strokeStyle = SELECTED;
+    ctx.lineWidth = 1.5 * scale;
+    ctx.setLineDash([5 * scale, 4 * scale]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // A bigger first point shows where to click to close the outline.
+    polygonPoints.forEach(([x, y], index) => {
+        const radius = (index === 0 && canClosePolygon() ? 6 : 3.5) * scale;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = SELECTED;
+        ctx.fill();
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.5 * scale;
+        ctx.stroke();
+    });
+}
+
+function canClosePolygon() {
+    return polygonPoints.length >= 3;
+}
+
+function nearFirstPoint(point) {
+    if (!canClosePolygon()) return false;
+    const [x, y] = polygonPoints[0];
+    return Math.hypot(point.x - x, point.y - y) <= handleRadius() * 2;
+}
+
+function finishPolygon() {
+    if (canClosePolygon()) {
+        const xs = polygonPoints.map(([x]) => x);
+        const ys = polygonPoints.map(([, y]) => y);
+        const outline = {
+            x_min: Math.min(...xs),
+            y_min: Math.min(...ys),
+            x_max: Math.max(...xs),
+            y_max: Math.max(...ys),
+            polygon: polygonPoints
+        };
+
+        if (boxWidth(outline) >= MIN_BOX_SIZE && boxHeight(outline) >= MIN_BOX_SIZE) {
+            boxes.push(outline);
+            selectedIndex = boxes.length - 1;
+            sendValue();
+        }
+    }
+
+    polygonPoints = [];
+    hoverPoint = null;
+    redraw();
+}
+
+function setTool(name) {
+    tool = name;
+    polygonPoints = [];
+    hoverPoint = null;
+    selectedIndex = -1;
+    boxToolButton.setAttribute("aria-pressed", String(name === "box"));
+    polygonToolButton.setAttribute("aria-pressed", String(name === "polygon"));
+    instructionsElement.textContent = INSTRUCTIONS[name];
+    redraw();
+}
+
+// Ray casting: is the point inside the outline?
+function insidePolygon(point, points) {
+    let inside = false;
+
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [xi, yi] = points[i];
+        const [xj, yj] = points[j];
+
+        if ((yi > point.y) !== (yj > point.y) &&
+            point.x < (xj - xi) * (point.y - yi) / (yj - yi) + xi) {
+            inside = !inside;
+        }
+    }
+
+    return inside;
 }
 
 function redraw() {
@@ -295,10 +434,22 @@ function redraw() {
         ctx.setLineDash([]);
     }
 
+    drawPolygonInProgress();
+
     deleteButton.disabled = selectedIndex < 0;
-    statusElement.textContent = selectedIndex < 0
-        ? `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"}. Select one to move, resize or delete it (Delete key works too).`
-        : `Box ${selectedIndex + 1} of ${boxes.length} selected.`;
+
+    if (polygonPoints.length > 0) {
+        statusElement.textContent =
+            `${polygonPoints.length} ${polygonPoints.length === 1 ? "point" : "points"}. ` +
+            "Backspace removes the last point, Esc cancels.";
+    } else if (tool === "polygon") {
+        statusElement.textContent =
+            `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"}. Switch to Box to select, move or delete one.`;
+    } else {
+        statusElement.textContent = selectedIndex < 0
+            ? `${boxes.length} ${boxes.length === 1 ? "box" : "boxes"}. Select one to move, resize or delete it (Delete key works too).`
+            : `Box ${selectedIndex + 1} of ${boxes.length} selected.`;
+    }
 }
 
 function getCoordinates(event) {
@@ -317,6 +468,8 @@ function getCoordinates(event) {
 }
 
 function findHandle(point, box) {
+    if (box.polygon) return null;
+
     const radius = handleRadius() * 1.8;
 
     for (const handle of getHandles(box)) {
@@ -340,7 +493,8 @@ function findBox(point) {
             point.x >= box.x_min &&
             point.x <= box.x_max &&
             point.y >= box.y_min &&
-            point.y <= box.y_max
+            point.y <= box.y_max &&
+            (!box.polygon || insidePolygon(point, box.polygon))
         ) {
             return index;
         }
@@ -380,6 +534,24 @@ canvas.addEventListener("pointerdown", event => {
     canvas.focus();
 
     const point = getCoordinates(event);
+
+    // Polygon tool: every click adds a point, or closes the outline.
+    if (tool === "polygon") {
+        if (nearFirstPoint(point)) {
+            finishPolygon();
+            return;
+        }
+
+        const last = polygonPoints[polygonPoints.length - 1];
+
+        // The second click of a double-click lands on the same spot.
+        if (!last || Math.hypot(point.x - last[0], point.y - last[1]) > screenScale()) {
+            polygonPoints.push([point.x, point.y]);
+        }
+
+        redraw();
+        return;
+    }
 
     // First check the selected box's resize handles.
     if (selectedIndex >= 0) {
@@ -439,6 +611,12 @@ canvas.addEventListener("pointerdown", event => {
 });
 
 canvas.addEventListener("pointermove", event => {
+    if (tool === "polygon" && polygonPoints.length > 0) {
+        hoverPoint = getCoordinates(event);
+        redraw();
+        return;
+    }
+
     if (!interaction) return;
 
     event.preventDefault();
@@ -474,13 +652,21 @@ canvas.addEventListener("pointermove", event => {
             canvas.height - height
         );
 
-        boxes[interaction.index] = {
+        const moved = {
             ...original,
             x_min: xMin,
             y_min: yMin,
             x_max: xMin + width,
             y_max: yMin + height
         };
+
+        if (original.polygon) {
+            const shiftX = xMin - original.x_min;
+            const shiftY = yMin - original.y_min;
+            moved.polygon = original.polygon.map(([x, y]) => [x + shiftX, y + shiftY]);
+        }
+
+        boxes[interaction.index] = moved;
 
         interaction.changed =
             interaction.changed || Math.abs(dx) > 0 || Math.abs(dy) > 0;
@@ -538,7 +724,34 @@ deleteButton.addEventListener("click", () => {
     redraw();
 });
 
+canvas.addEventListener("dblclick", event => {
+    if (tool === "polygon") {
+        event.preventDefault();
+        finishPolygon();
+    }
+});
+
+boxToolButton.addEventListener("click", () => setTool("box"));
+polygonToolButton.addEventListener("click", () => setTool("polygon"));
+
 canvas.addEventListener("keydown", event => {
+    if (tool === "polygon" && polygonPoints.length > 0) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            finishPolygon();
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            polygonPoints = [];
+            hoverPoint = null;
+            redraw();
+        } else if (event.key === "Backspace" || event.key === "Delete") {
+            event.preventDefault();
+            polygonPoints.pop();
+            redraw();
+        }
+        return;
+    }
+
     if (
         (event.key === "Delete" || event.key === "Backspace") &&
         selectedIndex >= 0
@@ -574,6 +787,8 @@ function render(args) {
 
     if (nextImageData !== imageData) {
         imageData = nextImageData;
+        polygonPoints = [];
+        hoverPoint = null;
 
         image.onload = function() {
             canvas.width = image.naturalWidth;
@@ -610,6 +825,7 @@ window.parent.postMessage({
     apiVersion: 1
 }, "*");
 
+instructionsElement.textContent = INSTRUCTIONS[tool];
 setFrameHeight();
 </script>
 </body>

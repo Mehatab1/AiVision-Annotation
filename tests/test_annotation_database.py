@@ -327,3 +327,101 @@ def test_set_image_completed_unknown_image(temp_db):
 
     with pytest.raises(ValueError):
         db.set_image_completed("missing", True)
+
+
+# Polygons (outlines drawn by the user)
+
+TRIANGLE = [[10, 20], [110, 20], [60, 120]]
+
+
+def test_new_database_has_polygon_column(temp_db):
+    db.initialize_annotation_tables()
+    assert "polygon" in _columns(temp_db)
+
+
+def test_polygon_is_saved_with_its_bounding_box(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    class_id = db.get_or_create_class("dog")
+
+    # The box arguments are replaced by the outline's bounds.
+    annotation_id = db.create_annotation(
+        image_id=image_id, class_id=class_id,
+        x_min=0, y_min=0, x_max=1, y_max=1,
+        polygon=TRIANGLE,
+    )
+
+    row = _get(image_id, annotation_id)
+    assert row["polygon"] == TRIANGLE
+    assert (row["x_min"], row["y_min"], row["x_max"], row["y_max"]) == (10, 20, 110, 120)
+
+
+def test_plain_box_has_no_polygon(temp_db):
+    db.initialize_annotation_tables()
+    image_id, _, annotation_id = _ai_box(temp_db)
+    assert _get(image_id, annotation_id)["polygon"] is None
+
+
+def test_polygon_needs_three_points(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    class_id = db.get_or_create_class("dog")
+
+    with pytest.raises(ValueError):
+        db.create_annotation(
+            image_id=image_id, class_id=class_id,
+            x_min=10, y_min=20, x_max=110, y_max=20,
+            polygon=[[10, 20], [110, 20]],
+        )
+
+
+def test_polygon_outside_image_is_rejected(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    class_id = db.get_or_create_class("dog")
+
+    with pytest.raises(ValueError):
+        db.create_annotation(
+            image_id=image_id, class_id=class_id,
+            x_min=0, y_min=0, x_max=1, y_max=1,
+            polygon=[[10, 20], [IMAGE_WIDTH + 50, 20], [60, 120]],
+        )
+
+
+def test_moving_a_polygon_updates_points_and_box(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    class_id = db.get_or_create_class("dog")
+    annotation_id = db.create_annotation(
+        image_id=image_id, class_id=class_id,
+        x_min=0, y_min=0, x_max=1, y_max=1, polygon=TRIANGLE,
+    )
+
+    moved = [[x + 5, y + 7] for x, y in TRIANGLE]
+    db.update_annotation(annotation_id, class_id, 15, 27, 115, 127, polygon=moved)
+
+    row = _get(image_id, annotation_id)
+    assert row["polygon"] == moved
+    assert (row["x_min"], row["y_max"]) == (15, 127)
+
+
+def test_relabelling_keeps_the_polygon(temp_db):
+    db.initialize_annotation_tables()
+    image_id = _insert_image(temp_db)
+    dog = db.get_or_create_class("dog")
+    cat = db.get_or_create_class("cat")
+    annotation_id = db.create_annotation(
+        image_id=image_id, class_id=dog,
+        x_min=0, y_min=0, x_max=1, y_max=1, polygon=TRIANGLE,
+    )
+
+    db.update_annotation(annotation_id, cat, 10, 20, 110, 120)
+
+    row = _get(image_id, annotation_id)
+    assert row["class_name"] == "cat"
+    assert row["polygon"] == TRIANGLE
+
+
+def test_polygon_area():
+    assert db.polygon_area(TRIANGLE) == pytest.approx(100 * 100 / 2)
+    assert db.polygon_area([[0, 0], [4, 0], [4, 3], [0, 3]]) == 12

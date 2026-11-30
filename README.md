@@ -15,7 +15,7 @@ Built for the *AI Vision* course project at SRH University Heidelberg.
 
 - **Projects**: one project per dataset or task (street scenes, cells, products, documents …), each with its own images, labels, exports and timed sessions. No labels are built in; you define them per project.
 - **Dataset**: upload JPEG, PNG, WebP, TIFF or BMP images, including greyscale, 16-bit and transparent ones (duplicates detected by SHA-256 within a project), gallery with status filter.
-- **Annotate**: draw, move, resize and delete boxes; add labels; browse images by label.
+- **Annotate**: draw, move, resize and delete boxes, or trace an object's outline as a polygon; add labels; browse images by label.
 - **AI suggestions that follow your labels**: an open-vocabulary detector (YOLOE-26) looks for the current project's labels by name (or by a short description you give a label), or for objects similar to boxes you already saved (example boxes). The COCO detector YOLO11n is still available for everyday objects. Optionally, **SAM 3** (Meta) can be added as a second, more precise but slower model for the label and example modes (see below). Suggestions appear as dashed amber boxes under your label names; accept, reject, move, resize or relabel each one. Every saved box records its source: `manual`, `ai` (accepted unchanged) or `ai_corrected`, plus the model and prompt type.
 - **Status tracking**: images are *Pending*, *In Progress* or *Completed*.
 - **Export**: one zip with images, COCO JSON and YOLO labels (`data.yaml`, `labels/*.txt`).
@@ -110,7 +110,7 @@ Meta gates the weights, so they are not downloaded with the other models:
 1. **Projects**: click **New project**, name it and type its labels, one per line. The project switcher at the top right of every page changes project; every page works on the current one. Labels can be added, renamed (saved boxes follow) or deleted when unused.
 2. **Dataset**: upload images, then filter by status or file name. Each image has **Annotate** to open it in the workspace.
 3. **Annotate**: the image sits on a dark stage; the bar above it moves between images (**Previous**, **Next**, *Find by label*, *Add image*), and the panel beside it holds the AI, the review list, saved boxes, the timed session and the project's labels.
-   - Draw boxes by dragging on the image, or click **Suggest boxes**. Under *AI suggestions* choose what it looks for:
+   - Draw boxes by dragging on the image, or switch the canvas to **Polygon** and click around an object to trace its outline (click the first point, double-click or press Enter to close; Backspace removes the last point, Esc cancels). An outline is saved with its bounding box, so it works everywhere a box does. Or click **Suggest boxes**. Under *AI suggestions* choose what it looks for:
      - *Your labels*: each label by its name, or by its AI description from the Projects page (useful for abbreviations, e.g. `RBC: red blood cell`).
      - *Your example boxes*: objects that look like boxes already saved with each label in this project, including ones on the current image. Draw one or two, save them, and let the AI find the rest.
      - *Everyday objects (COCO)*: YOLO11n with its 80 fixed classes.

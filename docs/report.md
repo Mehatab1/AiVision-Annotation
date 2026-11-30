@@ -57,7 +57,9 @@ questions this project answers are:
 | Effort | Timed sessions, manual vs AI-assisted, per project | Required: measure effort saved |
 | Deployment | Docker Compose, one command; models downloaded and checksummed at build | Required: one-command start |
 
-Deliberately left out: polygon/mask annotation, multi-user accounts,
+Polygon outlines can be drawn by hand (stored with their bounding box and
+exported as COCO segmentation); AI suggestions stay boxes.
+Deliberately left out: AI-suggested masks, multi-user accounts,
 DICOM import and training a model inside the app (see section 10).
 
 ## 4. Architecture
@@ -450,12 +452,12 @@ headline numbers and failure cases here.
 
 ## 8. Testing and reproducibility
 
-- 126 automated tests (`pytest`): database, migrations (including a
+- 135 automated tests (`pytest`): database, migrations (including a
   single-project database moving into projects, and a failed rebuild
   leaving the table unchanged), per-project labels, image types (TIFF,
   BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
   suggestion handling, prompt building and example selection, the YOLOE
-  wrapper with the real model, export formats (COCO loads in
+  wrapper with the real model, polygon outlines (bounds, moving, relabelling, COCO segmentation), export formats (COCO loads in
   pycocotools), metrics against pycocotools, the evaluation pipeline,
   dataset conversion (both YOLO folder layouts), the effort statistics,
   the simulated annotator, and the optional SAM 3 wrapper and its
@@ -496,8 +498,10 @@ reports are bind-mounted from the project folder.
 - **Image formats**: no DICOM; multi-page TIFFs use the first page; the
   same file can be in several projects, but duplicates are only
   detected within one project.
-- **Boxes only**: no polygons, masks or keypoints, although YOLOE also
-  predicts masks.
+- **Outlines are drawn by hand only**: polygons can be drawn, moved and
+  exported (COCO segmentation), but not reshaped point by point, and the
+  AI suggests boxes only, although YOLOE and SAM 3 also predict masks.
+  The YOLO export and the evaluation use the bounding boxes. No keypoints.
 - **Quality grading** (e.g. fruit): the AI finds the objects but not
   their grade. Future work: train a project model on the completed
   images, and masks so that a grade can follow from the defect area.

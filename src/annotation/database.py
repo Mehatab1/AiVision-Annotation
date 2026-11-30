@@ -1,4 +1,5 @@
 
+import json
 import math
 import sqlite3
 import uuid
@@ -21,6 +22,9 @@ ANNOTATION_SOURCES = ("manual", "ai", "ai_corrected")
 
 # Coordinate changes smaller than this (in pixels) are ignored.
 COORDINATE_TOLERANCE = 0.01
+
+# An outline needs at least three points; more than this is surely an error.
+MAX_POLYGON_POINTS = 1000
 
 # Labels ("classes") belong to one project. Names are unique within a
 # project, ignoring case. prompt is an optional description the AI can
@@ -128,7 +132,8 @@ def initialize_annotation_tables():
 
 def _add_missing_annotation_columns(connection):
     """
-    Add AI provenance columns to databases created before they existed.
+    Add AI provenance and polygon columns to databases created before
+    they existed.
 
     Safe to run repeatedly. Existing rows become source = 'manual'.
     """
@@ -142,6 +147,9 @@ def _add_missing_annotation_columns(connection):
         "source": "TEXT NOT NULL DEFAULT 'manual'",
         "confidence": "REAL",
         "model_name": "TEXT",
+        # Optional outline drawn by the user, JSON [[x, y], ...] in pixels.
+        # The box columns always hold its bounding box.
+        "polygon": "TEXT",
     }
 
     for name, definition in new_columns.items():
@@ -375,6 +383,63 @@ def _validate_class_for_image(image_id, class_id):
         raise ValueError("This label belongs to a different project.")
 
 
+def clean_polygon(points):
+    """
+    Check an outline and return it as [[x, y], ...] rounded to 0.01 px.
+    Raises ValueError for fewer than three points or invalid numbers.
+    """
+
+    if not isinstance(points, (list, tuple)):
+        raise ValueError("A polygon must be a list of points.")
+
+    if not 3 <= len(points) <= MAX_POLYGON_POINTS:
+        raise ValueError(f"A polygon needs 3 to {MAX_POLYGON_POINTS} points.")
+
+    cleaned = []
+
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError("Each polygon point must be [x, y].")
+
+        x, y = float(point[0]), float(point[1])
+
+        if not (math.isfinite(x) and math.isfinite(y)):
+            raise ValueError("Polygon points must be finite numbers.")
+
+        cleaned.append([round(x, 2), round(y, 2)])
+
+    return cleaned
+
+
+def polygon_bounds(points):
+    """(x_min, y_min, x_max, y_max) of an outline."""
+
+    xs = [x for x, _ in points]
+    ys = [y for _, y in points]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def polygon_area(points):
+    """Area enclosed by an outline (shoelace formula)."""
+
+    total = 0.0
+
+    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+        total += x1 * y2 - x2 * y1
+
+    return abs(total) / 2
+
+
+def _load_polygon(row):
+    """Row dict with its polygon column decoded (None for plain boxes)."""
+
+    if row.get("polygon"):
+        row["polygon"] = json.loads(row["polygon"])
+    else:
+        row["polygon"] = None
+    return row
+
+
 def _validate_box(image_id, x_min, y_min, x_max, y_max):
 
     coordinates = [x_min, y_min, x_max, y_max]
@@ -415,15 +480,24 @@ def create_annotation(
     y_max,
     source="manual",
     confidence=None,
-    model_name=None
+    model_name=None,
+    polygon=None
 ):
     """
     Save a new bounding-box annotation.
 
     For accepted AI predictions pass source='ai' (or 'ai_corrected'
     if the user edited the box before saving), plus the model
-    confidence and model name.
+    confidence and model name. For an outline pass polygon as
+    [[x, y], ...]; the box is then its bounding box.
     """
+
+    polygon_text = None
+
+    if polygon is not None:
+        polygon = clean_polygon(polygon)
+        x_min, y_min, x_max, y_max = polygon_bounds(polygon)
+        polygon_text = json.dumps(polygon)
 
     box = _validate_box(
         image_id, x_min, y_min, x_max, y_max
@@ -452,10 +526,11 @@ def create_annotation(
                 source,
                 confidence,
                 model_name,
+                polygon,
                 created_at,
                 updated_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             annotation_id,
             image_id,
@@ -464,6 +539,7 @@ def create_annotation(
             source,
             confidence,
             model_name,
+            polygon_text,
             timestamp,
             timestamp
         ))
@@ -490,6 +566,7 @@ def get_annotations_for_image(image_id):
                 a.source,
                 a.confidence,
                 a.model_name,
+                a.polygon,
                 a.created_at,
                 a.updated_at
             FROM annotations a
@@ -499,7 +576,7 @@ def get_annotations_for_image(image_id):
             ORDER BY a.created_at
         """, (image_id,)).fetchall()
 
-    return [dict(row) for row in rows]
+    return [_load_polygon(dict(row)) for row in rows]
 
 
 def update_annotation(
@@ -508,18 +585,20 @@ def update_annotation(
     x_min,
     y_min,
     x_max,
-    y_max
+    y_max,
+    polygon=None
 ):
     """
     Update an existing bounding box.
 
     An accepted AI box ('ai') becomes 'ai_corrected' when its
-    coordinates or class change.
+    coordinates or class change. polygon=None keeps the stored outline
+    (if any); a new outline replaces it and sets the box to its bounds.
     """
 
     with get_connection() as connection:
         row = connection.execute("""
-            SELECT image_id, class_id, x_min, y_min, x_max, y_max, source
+            SELECT image_id, class_id, x_min, y_min, x_max, y_max, source, polygon
             FROM annotations
             WHERE annotation_id = ?
         """, (annotation_id,)).fetchone()
@@ -528,6 +607,12 @@ def update_annotation(
         raise ValueError("Annotation not found.")
 
     image_id = row["image_id"]
+    polygon_text = row["polygon"]
+
+    if polygon is not None:
+        polygon = clean_polygon(polygon)
+        x_min, y_min, x_max, y_max = polygon_bounds(polygon)
+        polygon_text = json.dumps(polygon)
 
     box = _validate_box(
         image_id, x_min, y_min, x_max, y_max
@@ -560,12 +645,14 @@ def update_annotation(
                 x_max = ?,
                 y_max = ?,
                 source = ?,
+                polygon = ?,
                 updated_at = ?
             WHERE annotation_id = ?
         """, (
             class_id,
             *box,
             source,
+            polygon_text,
             datetime.now(timezone.utc).isoformat(),
             annotation_id
         ))

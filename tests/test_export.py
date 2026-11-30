@@ -221,3 +221,37 @@ def test_yaml_parses(workspace):
 
     assert config["names"] == {0: "cat", 1: "dog"}
     assert config["train"] == "images"
+
+
+def test_polygon_is_exported_as_coco_segmentation(workspace, tmp_path):
+    record = _upload("shape.jpg")
+    class_id = db.get_or_create_class("dog")
+    outline = [[10, 10], [110, 10], [60, 90]]
+    db.create_annotation(
+        image_id=record["image_id"], class_id=class_id,
+        x_min=0, y_min=0, x_max=1, y_max=1, polygon=outline,
+    )
+    db.create_annotation(
+        image_id=record["image_id"], class_id=class_id,
+        x_min=150, y_min=20, x_max=190, y_max=60,
+    )
+    db.set_image_completed(record["image_id"], True)
+
+    archive, root, _ = _export(workspace, "completed")
+    coco = json.loads(archive.read(f"{root}/annotations.coco.json"))
+    shape, box = coco["annotations"]
+
+    assert shape["segmentation"] == [[10, 10, 110, 10, 60, 90]]
+    assert shape["bbox"] == [10, 10, 100, 80]
+    assert shape["area"] == 4000
+    assert "segmentation" not in box
+
+    # The YOLO label still has one box per object.
+    assert len(archive.read(f"{root}/labels/shape.txt").decode().splitlines()) == 2
+
+    coco_module = pytest.importorskip("pycocotools.coco")
+    path = tmp_path / "instances.json"
+    path.write_text(json.dumps(coco))
+    loaded = coco_module.COCO(str(path))
+    mask = loaded.annToMask(loaded.loadAnns(loaded.getAnnIds())[0])
+    assert 3500 < mask.sum() < 4500
