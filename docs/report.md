@@ -4,12 +4,10 @@ Project report, AI Vision course, SRH University Heidelberg
 
 | | |
 |---|---|
-| Author | [TO BE ADDED BY ME: full name] |
-| Matriculation number | [TO BE ADDED BY ME] |
-| Course / module | [TO BE ADDED BY ME: course name and code] |
-| Lecturer | [TO BE ADDED BY ME] |
-| Semester | [TO BE ADDED BY ME] |
-| Submission date | [TO BE ADDED BY ME] |
+| Author | Mehatab |
+| Matriculation number | 100007043 |
+| Course | AI Vision |
+| Lecturer | Prof. Dr.-Ing. Binh Vu |
 | Repository | https://github.com/Mehatab1/AiVision-Annotation |
 | Demo video | [TO BE ADDED BY ME: link] |
 
@@ -138,9 +136,6 @@ flowchart LR
         EV --> M[evaluation/metrics.py]
     end
 ```
-
-[TO BE ADDED BY ME: Figure 1, screenshot of the Annotate page with AI
-suggestions on the canvas]
 
 The whole app is one Streamlit process; there is no separate backend
 server. Each page is a script in `views/`. `app.py` creates and
@@ -547,9 +542,6 @@ with *Your labels* at a confidence of 0.46–0.5. In total there were 23
 sessions on 21 images from three domains: X-ray fractures, underwater
 animals and gauges (`reports/effort/mixed-domains/`).
 
-[TO BE ADDED BY ME: Figure 2, screenshot of the Effort page for the
-Mixed domains project]
-
 **Results.**
 
 | | Manual | AI-assisted |
@@ -603,8 +595,19 @@ so practice may have favoured the AI-assisted sessions. Two underwater
 images were timed manually and later again with AI assistance, but as
 shown above, the result barely changes without them.
 
-[TO BE ADDED BY ME: optional short personal reflection on the timed
-study, e.g. what it felt like to annotate in each mode]
+**What the sessions showed in practice.** The session logs make the
+difference between the two modes concrete. In manual mode, most of the
+time went into drawing: the slowest manual image took 83 seconds for
+four fish. In AI-assisted mode the work shifted to checking. The
+longest session, 139 seconds for 26 penguins, was spent almost
+entirely on accepting suggestions one after another, and nearly every
+suggestion was accepted as it was. That speed has a downside, which
+the fracture images show: when the suggestions are wrong, it is easy
+to reject them all and move on without looking for what the model
+missed. If I ran the study again, I would alternate the modes strictly
+image by image, use the same number of images per domain in both
+modes, and add a short rule for the annotator to scan the image once
+more after the last suggestion is handled.
 
 ## 8. Testing and reproducibility
 
@@ -657,8 +660,8 @@ boxes (24 drawn by hand, 85 accepted from SAM 3, 1 corrected), in COCO
 and YOLO format. `SOURCES.md` lists the source and the licence (CC BY
 4.0) of every image.
 
-**Demo video.** [TO BE ADDED BY ME: link to the demo video and a
-one-sentence description of what it shows]
+**Demo video.** The demo video shows the app in use, recorded on the
+GPU server: [TO BE ADDED BY ME: link]
 
 ## 10. Limitations and future work
 
@@ -707,10 +710,40 @@ Meta's SAM License.
 
 ## 11. Conclusion
 
-[TO BE ADDED BY ME: short conclusion in my own words. Suggested points
-to cover, based on the results above: the answers to the three
-questions in section 1, which kind of AI help worked best, and what I
-would do next.]
+This project set out to answer three questions, and the results give
+a fairly clear answer to each of them.
+
+First, one tool can handle any image type and any label set without
+code changes. Projects, user-defined labels and support for TIFF,
+16-bit and greyscale images were enough to work with street photos,
+MRI scans, documents, X-rays, gauges and underwater images in the same
+app and the same evaluation pipeline. The AI side follows the project's labels because the
+open-vocabulary models take the label names, descriptions or example
+boxes as input at run time.
+
+Second, how much the AI helps depends far more on the domain than on
+the model alone. A fixed COCO detector was useless outside its 80
+classes. For objects with a common name, such as animals, pills or
+signatures, text prompts worked well, and SAM 3 was close to perfect
+from the class name alone. For specialist concepts like blood cells,
+brain tumours or bone fractures, text prompts failed, and a few
+example boxes with YOLOE were the most reliable help. No single mode
+was best everywhere, which is why the app offers all of them and lets
+the user switch per image.
+
+Third, the time saving is real but smaller than the raw numbers
+suggest. In the timed study, AI assistance cut the time per box by
+62%, but counted by boxes that match the official labels, the saving
+was 42%, at the same quality as manual work. That matches the 33–56%
+the simulation predicted for these kinds of data. The study also
+showed the main risk: on images where the model is wrong, it can lead
+the annotator to skip objects instead of saving time.
+
+The obvious next step is to let each project train its own detector
+on the images that are already completed, and to learn a confidence
+threshold per project from accepted and rejected suggestions. Both
+would help most in exactly the domains where the current models
+struggle.
 
 ## 12. References
 
@@ -732,6 +765,3 @@ would do next.]
 16. H. Su, J. Deng, L. Fei-Fei. *Crowdsourcing Annotations for Visual Object Detection*. AAAI Workshop on Human Computation, 2012.
 17. N. Carion et al. (Meta). *SAM 3: Segment Anything with Concepts*. ICLR 2026. https://arxiv.org/abs/2511.16719. Weights and SAM License: https://huggingface.co/facebook/sam3; code: https://github.com/facebookresearch/sam3
 18. F. Ciaglia, F. S. Zuppichini, P. Guerrie, M. McQuade, J. Solawetz. *Roboflow 100: A Rich, Multi-Domain Object Detection Benchmark*. arXiv:2211.13523, 2022. Six of its datasets (CC BY 4.0) provide the images of the *Mixed domains* dataset; sources per image in `docs/dataset_sources.md`.
-
-[TO BE ADDED BY ME, if required by the course: declaration of
-originality / Eigenständigkeitserklärung]
