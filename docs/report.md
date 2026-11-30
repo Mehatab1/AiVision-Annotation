@@ -9,7 +9,7 @@ Project report, AI Vision course, SRH University Heidelberg
 | Course | AI Vision |
 | Lecturer | Prof. Dr.-Ing. Binh Vu |
 | Repository | https://github.com/Mehatab1/AiVision-Annotation |
-| Demo video | OneDrive (link shared with the lecturer) |
+| Demo video | [AiVision.mp4 on OneDrive](https://srhk-my.sharepoint.com/:v:/r/personal/100007043_stud_srh-university_de/Documents/Projects/Ai%20Vision/AiVision.mp4?d=w60bc4fc634174a8b8f0c4bedb02bc398&csf=1&web=1&e=Z2kv6f&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) |
 
 ## Abstract
 
@@ -35,6 +35,7 @@ blood cells.
 | What | Link |
 |---|---|
 | Source code | https://github.com/Mehatab1/AiVision-Annotation |
+| Demo video | [AiVision.mp4 on OneDrive](https://srhk-my.sharepoint.com/:v:/r/personal/100007043_stud_srh-university_de/Documents/Projects/Ai%20Vision/AiVision.mp4?d=w60bc4fc634174a8b8f0c4bedb02bc398&csf=1&web=1&e=Z2kv6f&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D) |
 | Annotated dataset (21 images, 110 boxes, COCO and YOLO format, CC BY 4.0) | https://github.com/Mehatab1/AiVision-Annotation/tree/main/dataset/mixed-domains |
 | Models | No model was trained in this project; the app uses pretrained models (section 5): |
 | – YOLOE-26l-seg (open-vocabulary detector) | https://github.com/ultralytics/assets/releases/download/v8.4.0/yoloe-26l-seg.pt |
@@ -676,8 +677,8 @@ and YOLO format. `SOURCES.md` lists the source and the licence (CC BY
 4.0) of every image.
 
 **Demo video.** The demo video shows the app in use, recorded on the
-GPU server. Because of its file size it is shared through OneDrive
-(link sent to the lecturer).
+GPU server. Because of its file size it is shared through OneDrive:
+[AiVision.mp4](https://srhk-my.sharepoint.com/:v:/r/personal/100007043_stud_srh-university_de/Documents/Projects/Ai%20Vision/AiVision.mp4?d=w60bc4fc634174a8b8f0c4bedb02bc398&csf=1&web=1&e=Z2kv6f&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJTdHJlYW1XZWJBcHAiLCJyZWZlcnJhbFZpZXciOiJTaGFyZURpYWxvZy1MaW5rIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXcifX0%3D).
 
 ## 10. Limitations and future work
 
