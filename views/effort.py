@@ -76,9 +76,7 @@ comparison = summary["comparison"]
 manual, assisted = modes["manual"], modes["ai_assisted"]
 
 
-# --------------------------------------------------
 # The result
-# --------------------------------------------------
 
 result_col, bars_col = st.columns([1, 1.15], gap="large")
 
@@ -132,9 +130,7 @@ with bars_col:
     )
 
 
-# --------------------------------------------------
 # What happened to the suggestions
-# --------------------------------------------------
 
 if assisted["sessions"]:
     offered = assisted["suggestions_offered"]
@@ -168,9 +164,7 @@ if assisted["sessions"]:
     )
 
 
-# --------------------------------------------------
 # Sessions
-# --------------------------------------------------
 
 ui.section("Sessions", ui.plural(len(sessions), "finished session"))
 

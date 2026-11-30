@@ -57,9 +57,7 @@ def _decode(data):
     return Image.open(BytesIO(data))
 
 
-# --------------------------------------------------
 # Upload
-# --------------------------------------------------
 
 @pytest.mark.parametrize("fmt, name, mime", [
     ("TIFF", "scan.tiff", "image/tiff"),
@@ -121,9 +119,7 @@ def test_exif_rotated_tiff_is_stored_upright(workspace):
     assert imaging.detector_input(path).shape == (80, 20, 3)
 
 
-# --------------------------------------------------
 # Display and detector input
-# --------------------------------------------------
 
 def test_browser_formats_are_passed_through(workspace):
     data = _encode(Image.new("RGB", (40, 30), (1, 2, 3)), "JPEG")
@@ -176,9 +172,7 @@ def test_float_images_with_nan_and_flat_images():
     assert imaging.to_rgb8(flat16).getpixel((1, 1)) == (0, 0, 0)
 
 
-# --------------------------------------------------
 # Export keeps the original files
-# --------------------------------------------------
 
 def test_export_keeps_original_tiff(workspace):
     data = _encode(_scan_16bit(), "TIFF")

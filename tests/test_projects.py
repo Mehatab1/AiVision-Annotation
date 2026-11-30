@@ -49,9 +49,7 @@ def _jpeg(color=(10, 20, 30), size=(200, 100)):
     return buffer.getvalue()
 
 
-# --------------------------------------------------
 # Migration from the single-project schema
-# --------------------------------------------------
 
 LEGACY_SCHEMA = """
 CREATE TABLE images (
@@ -155,9 +153,7 @@ def test_fresh_database_starts_with_one_project(workspace):
     assert projects[0]["images"] == 0
 
 
-# --------------------------------------------------
 # Projects and labels
-# --------------------------------------------------
 
 def test_create_project_with_labels(workspace):
     _init()
@@ -289,9 +285,7 @@ def test_rename_project(workspace):
         pr.update_project(a, name="b")
 
 
-# --------------------------------------------------
 # Export and effort are per project
-# --------------------------------------------------
 
 def test_export_contains_only_one_project(workspace):
     _init()

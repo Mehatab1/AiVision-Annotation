@@ -232,7 +232,6 @@ def save_uploaded_image(filename, file_bytes, project_id=None):
             f"Image exceeds {MAX_UPLOAD_MB} MB limit."
         )
 
-    # Detect duplicate uploads using SHA-256.
     file_hash = hashlib.sha256(file_bytes).hexdigest()
 
     with get_connection() as connection:

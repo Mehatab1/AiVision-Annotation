@@ -104,9 +104,7 @@ def _get(image_id, annotation_id):
     return next(row for row in rows if row["annotation_id"] == annotation_id)
 
 
-# --------------------------------------------------
 # Migration
-# --------------------------------------------------
 
 def test_migration_keeps_existing_rows_as_manual(temp_db):
     with sqlite3.connect(temp_db) as connection:
@@ -153,9 +151,7 @@ def test_fresh_database_has_provenance_columns(temp_db):
     assert {"source", "confidence", "model_name"} <= _columns(temp_db)
 
 
-# --------------------------------------------------
 # Classes
-# --------------------------------------------------
 
 def test_get_or_create_class_is_case_insensitive(temp_db):
     db.initialize_annotation_tables()
@@ -177,9 +173,7 @@ def test_get_or_create_class_rejects_empty_name(temp_db):
         db.get_or_create_class("   ")
 
 
-# --------------------------------------------------
 # Creating annotations
-# --------------------------------------------------
 
 def test_manual_annotation_defaults_unchanged(temp_db):
     db.initialize_annotation_tables()
@@ -236,9 +230,7 @@ def test_invalid_provenance_is_rejected(temp_db, kwargs):
     assert db.get_annotations_for_image(image_id) == []
 
 
-# --------------------------------------------------
 # Updating annotations
-# --------------------------------------------------
 
 def test_moving_ai_box_marks_it_corrected(temp_db):
     db.initialize_annotation_tables()
@@ -290,9 +282,7 @@ def test_editing_manual_box_stays_manual(temp_db):
     assert _get(image_id, annotation_id)["source"] == "manual"
 
 
-# --------------------------------------------------
 # Image status
-# --------------------------------------------------
 
 def _status(path, image_id):
     with sqlite3.connect(path) as connection:

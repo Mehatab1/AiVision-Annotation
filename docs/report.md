@@ -444,7 +444,7 @@ measure is seconds per box with a 95% bootstrap interval. Images are
 alternated between modes to balance learning effects.
 
 **Results. TODO**: run at least 10 sessions per mode in one non-COCO
-project (protocol in `docs/submission_guide.md`), then
+project, alternating the two modes image by image, then
 `python scripts/effort_report.py --project "<name>"`, and copy the
 headline numbers and failure cases here.
 

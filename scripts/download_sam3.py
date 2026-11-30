@@ -1,23 +1,9 @@
 """
-Download the optional SAM 3 weights (Meta) into models/sam3/.
+Download the optional SAM 3 weights into models/sam3/.
 
-SAM 3 is gated on Hugging Face, so this needs two things from you:
-
-1. Accept Meta's licence on https://huggingface.co/facebook/sam3
-   (log in, fill in the short form; approval is usually quick).
-2. A Hugging Face access token with read access
-   (https://huggingface.co/settings/tokens). Either log in once, which
-   stores the token for later:
-
-    pip install huggingface_hub
-    hf auth login
-    python scripts/download_sam3.py
-
-   or pass it for one run: HF_TOKEN=hf_... python scripts/download_sam3.py
-
-The app picks the model up on its next start; with Docker the folder is
-mounted, so `docker compose restart` is enough. Without this file the
-app works as before, with YOLOE only.
+The weights are gated: accept Meta's licence at
+https://huggingface.co/facebook/sam3, then log in with `hf auth login`
+(or set HF_TOKEN) before running this script.
 """
 
 import hashlib

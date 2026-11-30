@@ -25,9 +25,7 @@ def _det(image, category, bbox, score):
     return {"image_id": image, "category_id": category, "bbox": list(bbox), "score": score}
 
 
-# --------------------------------------------------
 # IoU
-# --------------------------------------------------
 
 def test_iou_basic_cases():
     assert m.box_iou([0, 0, 10, 10], [0, 0, 10, 10]) == pytest.approx(1.0)
@@ -41,9 +39,7 @@ def test_crowd_iou_uses_detection_area():
     assert iou[0, 0] == pytest.approx(1.0)
 
 
-# --------------------------------------------------
 # AP and operating point on hand-made cases
-# --------------------------------------------------
 
 def test_perfect_predictions_give_ap_one():
     gts = [_gt(1, 1, (10, 10, 50, 50)), _gt(2, 1, (0, 0, 20, 30)), _gt(2, 2, (40, 40, 10, 10))]
@@ -105,9 +101,7 @@ def test_detections_on_unknown_images_are_ignored():
     assert summary["mAP50"] == pytest.approx(1.0)
 
 
-# --------------------------------------------------
 # Agreement with pycocotools
-# --------------------------------------------------
 
 def _synthetic(seed, n_images=40, n_categories=4):
     rng = random.Random(seed)

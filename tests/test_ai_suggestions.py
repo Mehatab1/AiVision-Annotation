@@ -36,9 +36,7 @@ def _one_draft(**overrides):
     return drafts[0]
 
 
-# --------------------------------------------------
 # IoU
-# --------------------------------------------------
 
 def test_iou_identical_boxes_is_one():
     assert box_iou(_box(0, 0, 10, 10), _box(0, 0, 10, 10)) == pytest.approx(1.0)
@@ -54,9 +52,7 @@ def test_iou_partial_overlap():
     assert box_iou(_box(0, 0, 10, 10), _box(5, 0, 15, 10)) == pytest.approx(1 / 3)
 
 
-# --------------------------------------------------
 # Predictions -> drafts
-# --------------------------------------------------
 
 def test_draft_keeps_prediction_metadata():
     draft = _one_draft()
@@ -118,9 +114,7 @@ def test_no_predictions_gives_no_drafts():
     assert predictions_to_drafts([], 640, 480, "yolo11n") == ([], 0)
 
 
-# --------------------------------------------------
 # Provenance on save
-# --------------------------------------------------
 
 def test_manual_draft_is_manual():
     manual = _box(1, 2, 30, 40)

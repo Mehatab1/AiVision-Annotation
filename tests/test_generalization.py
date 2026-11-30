@@ -12,9 +12,7 @@ from src.evaluation.datasets import build_coco, voc_boxes, yolo_boxes
 from src.evaluation.open_vocab_eval import ExampleBoxes, TextPrompts, choose_examples
 
 
-# --------------------------------------------------
 # Dataset conversion
-# --------------------------------------------------
 
 def test_yolo_boxes_handle_boxes_polygons_and_bad_lines():
     text = "\n".join([
@@ -65,9 +63,7 @@ def test_build_coco():
     }]
 
 
-# --------------------------------------------------
 # Choosing example boxes
-# --------------------------------------------------
 
 def _gt(image_id, category_id, size=20, iscrowd=0):
     return {"image_id": image_id, "category_id": category_id,
@@ -99,9 +95,7 @@ def test_choose_examples_skips_tiny_crowd_and_other_classes():
     assert examples == [(4, [(1, (0, 0, 20, 20))])]
 
 
-# --------------------------------------------------
 # Methods with a stand-in detector
-# --------------------------------------------------
 
 class FakeDetector:
     weights = "models/fake.pt"
@@ -156,9 +150,7 @@ def test_example_boxes_only_use_classes_with_examples():
     assert detector.calls[-1] == ("examples", [1], ["pill"], 2)
 
 
-# --------------------------------------------------
 # Summary script
-# --------------------------------------------------
 
 def _load_summary_script():
     import importlib.util

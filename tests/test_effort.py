@@ -46,9 +46,7 @@ def _image(name="img.jpg"):
     return image_id
 
 
-# --------------------------------------------------
 # Recording sessions
-# --------------------------------------------------
 
 def test_session_records_time_and_box_sources(temp_db):
     image = _image()
@@ -104,9 +102,7 @@ def test_finishing_twice_keeps_first_result(temp_db):
     assert again["duration_seconds"] == pytest.approx(10)
 
 
-# --------------------------------------------------
 # Comparison
-# --------------------------------------------------
 
 def _session(mode, seconds, boxes, ai=0, corrected=0, offered=0):
     return {

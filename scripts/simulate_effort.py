@@ -1,35 +1,16 @@
 """
-How much work would the AI suggestions save? A simulated annotator.
+Simulated annotation effort, manual vs AI-assisted.
 
-Complements the timed sessions (scripts/effort_report.py), which measure
-real annotation time but only on a handful of images by one person.
-Here the ground truth of each evaluation dataset plays a perfect
-annotator who works through every test image twice:
+The ground truth of each evaluation dataset acts as a perfect annotator.
+Manual: draw every box. AI-assisted: ask the AI once, then accept each
+suggestion that fits an object (IoU >= --tight-iou, right label), adjust
+loose ones, relabel wrong labels, reject boxes on no object, and draw
+whatever was missed. Suggestions are matched to objects by score at
+IoU 0.5, ignoring the class, as in scripts/class_agnostic_map.py.
 
-    manual       draw every ground-truth box
-    AI-assisted  ask the AI once, then for each suggestion shown:
-                   accept it        if it covers a ground-truth object
-                                    with IoU >= --tight-iou and the right label
-                   adjust it        if it covers an object (IoU >= 0.5)
-                                    but too loosely (move/resize)
-                   relabel it       if it covers an object with the wrong label
-                   reject it        if it covers no object (false positive
-                                    or duplicate)
-                 and finally draw every object no suggestion covered.
-
-Suggestions are matched to objects greedily by score, ignoring the
-class (IoU >= 0.5), exactly like the class-agnostic AP in
-scripts/class_agnostic_map.py; the label is checked afterwards.
-
-Every action gets a time cost. The defaults come from the literature
-or are stated assumptions (see COSTS) and can be changed on the command
-line, e.g. with your own seconds per box from the timed sessions:
-
-    python scripts/evaluate_generalization.py   # writes predictions.json per run
-    python scripts/simulate_effort.py
-    python scripts/simulate_effort.py --draw 12.4   # own manual time per box
-
-Writes reports/effort/simulated/summary.md, summary.csv and summary.json.
+Each action has a time cost (see COSTS, changeable on the command line).
+Needs the predictions.json files from scripts/evaluate_generalization.py.
+Writes reports/effort/simulated/summary.md, .csv and .json.
 """
 
 import argparse

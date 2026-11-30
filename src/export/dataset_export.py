@@ -43,9 +43,7 @@ EXPORT_SCOPES = {
 EXIF_ORIENTATION = 0x0112
 
 
-# --------------------------------------------------
 # Reading the database
-# --------------------------------------------------
 
 def load_export_data(scope="completed", project_id=None):
     """
@@ -110,9 +108,7 @@ def count_export(scope="completed", project_id=None):
     return len(images), len(annotations)
 
 
-# --------------------------------------------------
 # Format builders (pure functions)
-# --------------------------------------------------
 
 def _safe_stem(name):
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(name).stem).strip("._")
@@ -283,9 +279,7 @@ def upright_image_bytes(path):
         return buffer.getvalue()
 
 
-# --------------------------------------------------
 # Writing the export
-# --------------------------------------------------
 
 def export_dataset(scope="completed", out_dir=None, now=None, project_id=None):
     """

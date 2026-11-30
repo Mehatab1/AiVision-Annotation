@@ -71,9 +71,7 @@ def _environment():
     return info
 
 
-# --------------------------------------------------
 # Running the model
-# --------------------------------------------------
 
 def load_ground_truth(gt_path):
     coco = json.loads(Path(gt_path).read_text())
@@ -155,9 +153,7 @@ def predict_dataset(images, images_dir, categories, model, conf, method=None):
     return detections, timings, unmapped, size_mismatches
 
 
-# --------------------------------------------------
 # Failure analysis
-# --------------------------------------------------
 
 def classify_errors(ground_truths, detections, point):
     """
@@ -281,9 +277,7 @@ def draw_failures(images, images_dir, categories, point, false_positives, false_
     return saved
 
 
-# --------------------------------------------------
 # Cross-check
-# --------------------------------------------------
 
 def pycocotools_stats(gt_path, detections, image_ids):
     """Official COCO numbers for the same predictions, if available."""
@@ -315,9 +309,7 @@ def pycocotools_stats(gt_path, detections, image_ids):
     return {name: float(value) for name, value in zip(names, evaluator.stats)}
 
 
-# --------------------------------------------------
 # Main entry
-# --------------------------------------------------
 
 def evaluate_dataset(
     gt_path,
@@ -472,9 +464,7 @@ def evaluate_dataset(
     return results
 
 
-# --------------------------------------------------
 # Report
-# --------------------------------------------------
 
 def _pct(value):
     return "n/a" if value is None else f"{value * 100:.1f}%"

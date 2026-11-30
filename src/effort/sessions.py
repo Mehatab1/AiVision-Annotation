@@ -215,9 +215,7 @@ def list_sessions(finished_only=True, project_id=None):
     return [dict(row) for row in rows]
 
 
-# --------------------------------------------------
 # Analysis
-# --------------------------------------------------
 
 def _bootstrap_ci(manual, assisted, statistic, samples=5000, seed=0):
     """95% bootstrap interval for statistic(assisted) / statistic(manual) - 1."""

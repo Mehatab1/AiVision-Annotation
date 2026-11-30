@@ -27,9 +27,7 @@ RECALL_THRESHOLDS = np.linspace(0.0, 1.0, 101)
 MAX_DETECTIONS = 100
 
 
-# --------------------------------------------------
 # IoU
-# --------------------------------------------------
 
 def box_iou_matrix(detections, ground_truths, crowd=None):
     """
@@ -78,9 +76,7 @@ def box_iou(a, b):
     return float(box_iou_matrix([a], [b])[0, 0])
 
 
-# --------------------------------------------------
 # Matching
-# --------------------------------------------------
 
 def _group(items):
     grouped = defaultdict(list)
@@ -153,9 +149,7 @@ def match_image_class(detections, ground_truths, iou_threshold):
     return det_status, original_matched, det_iou
 
 
-# --------------------------------------------------
 # Average precision
-# --------------------------------------------------
 
 def _sorted_by_score(detections, limit=None):
     order = np.argsort([-d["score"] for d in detections], kind="mergesort")
@@ -262,9 +256,7 @@ def coco_average_precision(
     return results
 
 
-# --------------------------------------------------
 # Operating point: precision, recall, IoU at one threshold
-# --------------------------------------------------
 
 def operating_point(ground_truths, detections, score_threshold=0.25, iou_threshold=0.5):
     """

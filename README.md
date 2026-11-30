@@ -318,7 +318,6 @@ models/sam3/                optional SAM 3 weights (not in git or the Docker ima
 
 - [Project report](docs/report.md): problem, users, design, architecture, model choice, evaluation, limitations, references.
 - [Requirement checklist](docs/requirements_checklist.md): status and evidence for each course requirement.
-- [Submission guide](docs/submission_guide.md): the remaining steps that need a person (timed study, final dataset, demo video).
 
 ## Licence note
 

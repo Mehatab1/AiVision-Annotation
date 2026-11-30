@@ -26,9 +26,7 @@ counts = {status: sum(image["annotation_status"] == status for image in images) 
 total_size = sum(image["file_size"] for image in images)
 
 
-# -------------------------------------------------
 # Progress
-# -------------------------------------------------
 
 summary_col, upload_col = st.columns([1, 1], gap="large")
 
@@ -49,9 +47,7 @@ with summary_col:
         )
 
 
-# -------------------------------------------------
 # Image upload
-# -------------------------------------------------
 
 with upload_col:
     uploaded_files = st.file_uploader(
@@ -114,9 +110,7 @@ with upload_col:
             getattr(st, level)(text)
 
 
-# -------------------------------------------------
 # Gallery
-# -------------------------------------------------
 
 search_col, filter_col = st.columns([1, 1.4], gap="large", vertical_alignment="bottom")
 

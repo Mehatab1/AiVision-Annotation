@@ -81,9 +81,7 @@ class OpenVocabDetector:
         self._example_cache = {}
         self._classes_key = None
 
-    # ----------------------------------------------
     # Class embeddings
-    # ----------------------------------------------
 
     def text_embeddings(self, prompts):
         """(1, n, dim) embeddings for a list of phrases, cached per phrase."""
@@ -154,9 +152,7 @@ class OpenVocabDetector:
         means = [torch.stack(collected[label_id]).mean(0) for label_id in label_ids]
         return torch.nn.functional.normalize(torch.stack(means), dim=-1).unsqueeze(0)
 
-    # ----------------------------------------------
     # Detection
-    # ----------------------------------------------
 
     def _detect(self, image_path, classes_key, names, make_embeddings, confidence):
         with self._lock:

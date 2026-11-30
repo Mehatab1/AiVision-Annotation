@@ -27,9 +27,7 @@ def _flash(level, text):
     st.session_state.setdefault("projects_flash", []).append((level, text))
 
 
-# --------------------------------------------------
 # Header, with "New project" where other pages have the switcher
-# --------------------------------------------------
 
 ui.apply_theme()
 
@@ -85,9 +83,7 @@ for level, text in st.session_state.pop("projects_flash", []):
         getattr(st, level)(text)
 
 
-# --------------------------------------------------
 # All projects
-# --------------------------------------------------
 
 current = current_project()
 projects = list_projects()
@@ -146,9 +142,7 @@ for row, project in enumerate(reversed(projects)):  # newest first
         st.markdown('<hr class="vl-row-rule">', unsafe_allow_html=True)
 
 
-# --------------------------------------------------
 # Labels of the current project
-# --------------------------------------------------
 
 project_id = current["project_id"]
 labels = get_classes(project_id)
@@ -256,9 +250,7 @@ with edit_col:
         ui.note("Labels you add appear here for renaming and deleting.")
 
 
-# --------------------------------------------------
 # Project settings
-# --------------------------------------------------
 
 ui.section("Project settings")
 settings_col, delete_col = st.columns(2, gap="large")

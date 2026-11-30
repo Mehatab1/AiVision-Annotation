@@ -1,23 +1,10 @@
 """
-Optional high-accuracy detector: SAM 3 (Meta, "Segment Anything with
-Concepts"), run through Ultralytics' SAM3SemanticPredictor.
+Optional second detector: SAM 3 (Meta), through Ultralytics'
+SAM3SemanticPredictor. It takes a short phrase per label, or boxes drawn
+in the same image, and finds the matching objects.
 
-SAM 3 finds every instance of a concept, given either
-
-text        a short noun phrase per label ("hard hat", "starfish"), or
-exemplars   one or more boxes drawn around objects *in the same image*;
-            it then finds the other objects that look like them.
-
-Compared with YOLOE-26 (src/ai_detection/open_vocab.py) it is much
-larger and slower, especially on a CPU, so it is offered as an option
-next to YOLOE rather than replacing it. The app only shows it when the
-weights are present (config.sam3_available()).
-
-The weights are gated by Meta on Hugging Face and are therefore not
-downloaded with the other models; see scripts/download_sam3.py.
-
-Output has the same format as OpenVocabDetector, so the Annotate page
-and the evaluation treat both the same way.
+It is slower than YOLOE, so the app only offers it when the weights are
+in models/sam3/. The output has the same format as OpenVocabDetector.
 """
 
 import threading
@@ -101,9 +88,7 @@ class Sam3Detector:
 
         self._lock = threading.Lock()
 
-    # ----------------------------------------------
     # Detection
-    # ----------------------------------------------
 
     def _query(self, features, shape, text, bboxes=None):
         """[(query_class_index, score, (x_min, y_min, x_max, y_max))] for one call."""

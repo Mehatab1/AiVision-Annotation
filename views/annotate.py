@@ -98,9 +98,7 @@ def flash(level, text):
     st.session_state.setdefault("annotate_flash", []).append((level, text))
 
 
-# ==================================================
 # 1. INITIALIZATION
-# ==================================================
 
 # Page setup lives in app.py. These calls are idempotent.
 initialize_database()
@@ -113,9 +111,7 @@ classes = get_classes(project_id)
 class_names = {item["class_id"]: item["name"] for item in classes}
 
 
-# ==================================================
 # 2. UPLOAD A SINGLE IMAGE
-# ==================================================
 
 def handle_upload(uploaded_file):
     """Save an uploaded image once and open it."""
@@ -132,7 +128,6 @@ def handle_upload(uploaded_file):
         if upload_hash != st.session_state.get("last_processed_upload_hash"):
             record, created = save_uploaded_image(uploaded_file.name, uploaded_bytes, project_id)
 
-            # Remember the upload after successful processing.
             st.session_state["last_processed_upload_hash"] = upload_hash
 
             # Select the uploaded image only on its first processing.
@@ -167,9 +162,7 @@ if not get_all_images(project_id):
     st.rerun()
 
 
-# ==================================================
 # 3. IMAGE NAVIGATOR
-# ==================================================
 
 nav = st.container(key="vl_nav")
 
@@ -290,9 +283,7 @@ with where_col:
     )
 
 
-# ==================================================
 # 4. LOAD SELECTED IMAGE
-# ==================================================
 
 image_path = get_image_path(selected_record["stored_name"])
 
@@ -375,9 +366,7 @@ if session_message and session_message[0] == selected_image_id:
 manual_session = bool(open_session and open_session["mode"] == "manual")
 
 
-# ==================================================
 # 5. SESSION STATE FOR CURRENT IMAGE
-# ==================================================
 
 if st.session_state.get("active_annotation_image") != selected_image_id:
     st.session_state.active_annotation_image = selected_image_id
@@ -391,9 +380,7 @@ if "canvas_boxes" not in st.session_state:
     st.session_state.canvas_boxes = []
 
 
-# ==================================================
 # 6. LOAD SAVED ANNOTATIONS WITH METADATA
-# ==================================================
 
 saved_annotations = get_annotations_for_image(selected_image_id)
 
@@ -415,9 +402,7 @@ saved_boxes = [
 saved_by_id = {item["annotation_id"]: item for item in saved_annotations}
 
 
-# ==================================================
 # 7. WORKSPACE: STAGE (canvas) AND INSPECTOR
-# ==================================================
 
 workspace = st.container(key="vl_workspace")
 
@@ -425,9 +410,7 @@ with workspace:
     stage, inspector = st.columns([2.15, 1], gap="large")
 
 
-# --------------------------------------------------
 # 7A. Inspector: running session and AI suggestions
-# --------------------------------------------------
 
 AI_MODES = {
     "labels": "Your labels",
@@ -726,9 +709,7 @@ with inspector:
             getattr(st, ai_message[1])(ai_message[2])
 
 
-# --------------------------------------------------
 # 7B. Stage: the canvas
-# --------------------------------------------------
 
 signature_source = "|".join(
     f"{item['annotation_id']}:{item['updated_at']}"
@@ -760,9 +741,7 @@ with stage:
     ])
 
 
-# ==================================================
 # 8. PROCESS CANVAS CHANGES
-# ==================================================
 
 if result is not None:
     returned_saved_ids = set()
@@ -828,9 +807,7 @@ if result is not None:
         st.rerun()
 
 
-# ==================================================
 # 9. REVIEW AND SAVE NEW BOXES
-# ==================================================
 
 draft_boxes = st.session_state.canvas_boxes
 ai_draft_count = sum(is_ai_draft(box) for box in draft_boxes)
@@ -1089,9 +1066,7 @@ with inspector:
                 st.error(f"Could not save the boxes: {error}")
 
 
-# ==================================================
 # 10. SAVED BOXES AND LABEL CHANGES
-# ==================================================
 
 saved_annotations = get_annotations_for_image(selected_image_id)
 
@@ -1158,7 +1133,6 @@ with inspector:
                                 y_max=item["y_max"],
                             )
 
-                            # Read the record back immediately.
                             verified_rows = get_annotations_for_image(selected_image_id)
                             verified = next(
                                 (
@@ -1203,9 +1177,7 @@ with inspector:
         ui.note("Accepted and drawn boxes are listed here once saved.")
 
 
-# ==================================================
 # 11. TIMED SESSION (manual vs AI-assisted)
-# ==================================================
 
 with inspector:
     if not open_session:
@@ -1242,9 +1214,7 @@ with inspector:
                 st.rerun()
 
 
-# ==================================================
 # 12. LABELS OF THIS PROJECT
-# ==================================================
 
 with inspector:
     ui.section("Labels", ui.plural(len(classes), "label"))

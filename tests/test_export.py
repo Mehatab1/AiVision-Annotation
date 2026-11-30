@@ -84,9 +84,7 @@ def _dataset(workspace):
     return cat, dog
 
 
-# --------------------------------------------------
 # Pure helpers
-# --------------------------------------------------
 
 def test_yolo_lines_are_normalised():
     lines = ex.yolo_label_lines(
@@ -133,9 +131,7 @@ def test_yaml_lists_class_names_in_order():
     assert '  1: "traffic light"' in text
 
 
-# --------------------------------------------------
 # Full export
-# --------------------------------------------------
 
 def test_completed_scope_contents(workspace):
     _dataset(workspace)
