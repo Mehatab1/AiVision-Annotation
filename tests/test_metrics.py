@@ -8,7 +8,6 @@ Run from the project root:
 import json
 import random
 
-import numpy as np
 import pytest
 
 from src.evaluation import metrics as m
