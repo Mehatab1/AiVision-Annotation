@@ -259,6 +259,13 @@ compares seconds per box between the modes for the current project, with a
 `python scripts/effort_report.py --project "<name>"` does the same from the
 command line (without `--project` it pools all projects).
 
+**Result** (`reports/effort/mixed-domains/`, report section 7.2): 13 manual
+and 10 AI-assisted sessions with SAM 3 on X-ray, underwater and gauge
+images. AI assistance took 62% less time per box (95% interval −81% to
+−49%); counting only boxes that match the original labels of the images
+(`python scripts/check_against_source_labels.py`), 42% less, at the same
+recall and precision. It did not help on fractures.
+
 ### Simulated effort on the evaluation datasets
 
 A timed study with one person covers only a few images, so the

@@ -2,9 +2,8 @@
 
 Project report, AI Vision course, SRH University Heidelberg.
 
-> Sections marked **TODO** depend on work that still has to be done by
-> the author (timed annotation study, demo video, final dataset). They
-> are left empty on purpose rather than filled with estimates.
+> Still to be added by the author: the demo video link and the final
+> exported dataset (section 9 and the README).
 
 ## 1. Problem
 
@@ -442,17 +441,62 @@ the timed sessions below measure how much.
 **Method.** Timed sessions on the Annotate page, per project. A session
 starts on an image with no boxes and stops when the image is marked
 completed. In manual sessions the AI button is disabled. The main
-measure is seconds per box with a 95% bootstrap interval. Images are
-alternated between modes to balance learning effects.
+measure is seconds per box with a 95% bootstrap interval. Because a box
+only counts if it is right, the boxes were also compared with the
+original labels of the images, which were not used while annotating
+(`scripts/check_against_source_labels.py`).
 
-**Results. TODO**: run at least 10 sessions per mode in one non-COCO
-project, alternating the two modes image by image, then
-`python scripts/effort_report.py --project "<name>"`, and copy the
-headline numbers and failure cases here.
+**Setup.** One annotator (the author), project *Mixed domains* with its
+18 labels fixed beforehand, 30 November 2026 on the GPU server. All
+AI-assisted sessions used SAM 3 with *Your labels* (confidence 0.46–0.5).
+23 sessions on 21 images of three domains: X-ray fractures, underwater
+animals and gauges (`reports/effort/mixed-domains/`).
 
+**Results.**
+
+| | Manual | AI-assisted |
+|---|---|---|
+| Sessions | 13 | 10 |
+| Boxes | 27 | 86 |
+| Seconds per box | 17.4 | 6.6 |
+| Seconds per image | 36.1 | 56.6 |
+| Recall against the source labels | 0.74 | 0.78 |
+| Precision against the source labels | 0.64 | 0.67 |
+| Seconds per box that matches a source label | 25.6 | 14.9 |
+
+- AI-assisted annotation took **62% less time per box** (95% bootstrap
+  interval −81% to −49%). Leaving out the two images that were timed in
+  both modes (below) gives −63% (−83% to −49%).
+- The boxes were **as good in both modes**: about three quarters of the
+  source labels were found and two thirds of the boxes match one. Counted
+  only by matching boxes, AI assistance saved **42%** of the time, which
+  is inside the 33–56% the simulation predicted for these kinds of data
+  (7.1). This is the more conservative number.
+- Time per *image* went up (+57%), because the AI-assisted images had
+  more objects (8.6 boxes per image against 2.1): the AI made it
+  practical to box every penguin in a crowd.
+- 85 of 86 AI-assisted boxes were accepted unchanged and 11 suggestions
+  were rejected; no box had to be drawn by hand. 29 of them carry labels
+  the source datasets do not use (screws, nails and nuts on gauge
+  images), so they could not be checked.
+- **Failure case: fractures.** In both AI-assisted X-ray sessions all
+  suggestions were rejected and the images were completed without boxes,
+  although the source labels show four fractures. SAM 3 does not find
+  fractures (as with blood-cell abbreviations in 6.3, mAP@0.5 0.015),
+  and after rejecting its wrong suggestions the annotator did not draw
+  the fractures by hand, while manual sessions on other X-rays found
+  most of them. For such specialist domains the example-box mode or
+  manual annotation is the better choice. These two images need to be
+  corrected before the dataset is exported.
+
+**Limitations of this study.** One annotator, 23 sessions, and different
+images in each mode. The modes were not strictly alternated (mostly
+manual first, then AI-assisted), so practice may favour the AI-assisted
+sessions. Two underwater images were timed manually and later again with
+AI assistance; the result barely changes without them (see above).
 ## 8. Testing and reproducibility
 
-- 135 automated tests (`pytest`): database, migrations (including a
+- 139 automated tests (`pytest`): database, migrations (including a
   single-project database moving into projects, and a failed rebuild
   leaving the table unchanged), per-project labels, image types (TIFF,
   BMP, 16-bit, greyscale, transparent, multi-page, EXIF rotation), AI
